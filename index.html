@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KidCare — Learning &amp; Wellbeing Dashboard</title>
+<meta name="description" content="KidCare — a colorful, modern learning, wellbeing and screen-time dashboard for children and parents.">
+
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<!-- Bootstrap 5 -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<!-- Font Awesome -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+<!-- App CSS -->
+<link href="css/style.css" rel="stylesheet">
+
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌈</text></svg>">
+</head>
+<body>
+
+<!-- ============ TOASTS ============ -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer" style="z-index:1200;"></div>
+
+<!-- ============ HEADER ============ -->
+<header class="app-header">
+  <div class="header-left">
+    <button class="icon-btn d-lg-none" id="hamburgerBtn" aria-label="Open menu" data-bs-toggle="offcanvas" data-bs-target="#sidebar">
+      <i class="fa-solid fa-bars"></i>
+    </button>
+    <a href="#" class="brand" data-nav="dashboard" aria-label="KidCare home">
+      <span class="brand-emoji" aria-hidden="true">🌈</span>
+      <span class="brand-name">KidCare</span>
+    </a>
+  </div>
+
+  <div class="header-search">
+    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+    <input type="search" id="globalSearch" placeholder="Search activities, lessons, games…" aria-label="Search activities, lessons and games">
+    <div class="search-results" id="searchResults" role="listbox" aria-label="Search results"></div>
+  </div>
+
+  <div class="header-right">
+    <div class="dropdown">
+      <button class="icon-btn" id="notifBtn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications" title="Notifications">
+        <i class="fa-solid fa-bell"></i>
+        <span class="badge-dot" id="notifBadge">3</span>
+      </button>
+      <div class="dropdown-menu dropdown-menu-end notif-menu" aria-labelledby="notifBtn">
+        <div class="notif-menu-head">
+          <span>Notifications</span>
+          <button class="link-btn" id="markAllReadBtn" type="button">Mark all read</button>
+        </div>
+        <div id="notifList"></div>
+      </div>
+    </div>
+
+    <button class="icon-btn" title="Help" aria-label="Help" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Need help? Click for tips">
+      <i class="fa-regular fa-circle-question"></i>
+    </button>
+
+    <div class="dropdown">
+      <button class="profile-btn" id="profileBtn" data-bs-toggle="dropdown" aria-expanded="false">
+        <span class="avatar avatar-sm">👧</span>
+        <span class="profile-name d-none d-md-inline">Emma <i class="fa-solid fa-chevron-down small-caret"></i></span>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="profileBtn">
+        <li><a class="dropdown-item" href="#" data-nav="profile"><i class="fa-solid fa-user"></i> My Profile</a></li>
+        <li><a class="dropdown-item" href="#" data-nav="parent"><i class="fa-solid fa-chart-line"></i> Parent Dashboard</a></li>
+        <li><a class="dropdown-item" href="#" data-nav="settings"><i class="fa-solid fa-gear"></i> Settings</a></li>
+        <li><hr class="dropdown-divider"></li>
+        <li><a class="dropdown-item text-danger" href="#" id="logoutBtn"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</a></li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<div class="app-shell">
+  <!-- ============ SIDEBAR ============ -->
+  <div class="offcanvas-lg offcanvas-start sidebar" tabindex="-1" id="sidebar" aria-labelledby="sidebarLabel">
+    <div class="offcanvas-header d-lg-none">
+      <h5 class="offcanvas-title" id="sidebarLabel">🌈 KidCare</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body sidebar-body">
+      <nav class="side-nav" aria-label="Main navigation">
+        <a href="#" class="side-link active" data-nav="dashboard"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
+        <a href="#" class="side-link" data-nav="learning"><i class="fa-solid fa-book-open"></i><span>Learning</span></a>
+        <a href="#" class="side-link" data-nav="games"><i class="fa-solid fa-gamepad"></i><span>Games</span></a>
+        <a href="#" class="side-link" data-nav="progress"><i class="fa-solid fa-chart-simple"></i><span>My Progress</span></a>
+        <a href="#" class="side-link" data-nav="mood"><i class="fa-solid fa-face-smile"></i><span>Mood</span></a>
+        <a href="#" class="side-link" data-nav="screentime"><i class="fa-solid fa-hourglass-half"></i><span>Screen Time</span></a>
+        <div class="side-divider"></div>
+        <a href="#" class="side-link" data-nav="parent"><i class="fa-solid fa-people-roof"></i><span>Parent Dashboard</span></a>
+        <a href="#" class="side-link" data-nav="settings"><i class="fa-solid fa-gear"></i><span>Settings</span></a>
+      </nav>
+      <div class="sidebar-promo">
+        <div class="sidebar-promo-emoji">🔥</div>
+        <div><strong>7-day streak!</strong><br>Keep learning to grow it.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MAIN CONTENT ============ -->
+  <main class="app-main" id="mainContent">
+
+    <!-- ===================== DASHBOARD ===================== -->
+    <section class="page active" id="page-dashboard" data-page="dashboard">
+      <div class="page-hero">
+        <div>
+          <h1 class="hero-title">Good Morning, Emma! <span aria-hidden="true">👋</span></h1>
+          <p class="hero-sub">Ready for today's learning adventure?</p>
+          <button class="btn btn-pill btn-primary-grad mt-2" data-nav="learning"><i class="fa-solid fa-play"></i> Start Learning</button>
+        </div>
+        <div class="hero-illustration-wrap" aria-hidden="true">
+          <span class="deco-blob db-1"></span>
+          <span class="deco-blob db-2"></span>
+          <span class="deco-blob db-3"></span>
+          <svg class="hero-illustration-svg" viewBox="0 0 320 260" xmlns="http://www.w3.org/2000/svg">
+            <g class="scene-rainbow" stroke-linecap="round" fill="none">
+              <path d="M70,230 A90,90 0 0 1 250,230" stroke="#FFE1EC" stroke-width="14"/>
+              <path d="M85,230 A75,75 0 0 1 235,230" stroke="#FFF3D6" stroke-width="14"/>
+              <path d="M100,230 A60,60 0 0 1 220,230" stroke="#DFF7E9" stroke-width="14"/>
+              <path d="M115,230 A45,45 0 0 1 205,230" stroke="#E4E0FE" stroke-width="14"/>
+            </g>
+            <g class="scene-cloud cloud-a">
+              <ellipse cx="62" cy="88" rx="52" ry="17" fill="#fff" opacity=".85"/>
+              <circle cx="40" cy="76" r="19" fill="#fff" opacity=".85"/>
+              <circle cx="65" cy="68" r="24" fill="#fff" opacity=".85"/>
+              <circle cx="90" cy="78" r="17" fill="#fff" opacity=".85"/>
+            </g>
+            <g class="scene-cloud cloud-b">
+              <ellipse cx="258" cy="60" rx="34" ry="12" fill="#fff" opacity=".7"/>
+              <circle cx="244" cy="52" r="13" fill="#fff" opacity=".7"/>
+              <circle cx="262" cy="46" r="16" fill="#fff" opacity=".7"/>
+            </g>
+            <g class="scene-plane">
+              <path d="M235,42 L282,26 L252,64 L247,46 Z" fill="#fff"/>
+              <path d="M247,46 L235,58 L241,50 Z" fill="#E4E0FE"/>
+            </g>
+            <g class="scene-book">
+              <ellipse cx="160" cy="238" rx="72" ry="10" fill="#3d2f8f" opacity=".12"/>
+              <path d="M160,182 L84,196 L84,236 L160,224 Z" fill="#ffffff" stroke="#E4E0FE" stroke-width="2"/>
+              <path d="M160,182 L236,196 L236,236 L160,224 Z" fill="#ffffff" stroke="#E4E0FE" stroke-width="2"/>
+              <path d="M160,182 L160,224" stroke="#C9C1FB" stroke-width="3"/>
+              <path d="M98,203 L146,196 M98,213 L146,207 M98,223 L146,217" stroke="#D8D2FB" stroke-width="3" stroke-linecap="round"/>
+              <path d="M174,196 L222,203 M174,207 L222,213 M174,217 L222,223" stroke="#D8D2FB" stroke-width="3" stroke-linecap="round"/>
+            </g>
+            <g class="scene-sparkle sparkle-1" fill="#FDCB6E">
+              <path d="M160,120 C164,132 168,136 180,140 C168,144 164,148 160,160 C156,148 152,144 140,140 C152,136 156,132 160,120 Z"/>
+            </g>
+            <g class="scene-sparkle sparkle-2" fill="#FD79A8">
+              <path d="M204,146 C206,153 209,156 216,158 C209,160 206,163 204,170 C202,163 199,160 192,158 C199,156 202,153 204,146 Z"/>
+            </g>
+            <g class="scene-sparkle sparkle-3" fill="#00CEC9">
+              <path d="M112,150 C114,156 116,158 122,160 C116,162 114,164 112,170 C110,164 108,162 102,160 C108,158 110,156 112,150 Z"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="row g-4 mt-1">
+        <div class="col-lg-7">
+          <div class="card kc-card h-100">
+            <div class="kc-card-head">
+              <h2 class="kc-card-title"><i class="fa-solid fa-list-check text-primary"></i> Today's Activities</h2>
+            </div>
+            <div id="todayActivities" class="activity-list"></div>
+          </div>
+        </div>
+
+        <div class="col-lg-5">
+          <div class="card kc-card h-100">
+            <div class="kc-card-head">
+              <h2 class="kc-card-title"><i class="fa-solid fa-hourglass-half text-info"></i> Today's Screen Time</h2>
+            </div>
+            <div class="screentime-widget">
+              <div class="chart-wrap-sm"><canvas id="dashScreenTimeChart" height="180"></canvas>
+                <div class="chart-center-label" id="dashScreenTimeLabel"></div>
+              </div>
+              <div class="screentime-meta">
+                <div><span class="dot dot-primary"></span> Used <strong id="stUsedText">1h 24m</strong></div>
+                <div><span class="dot dot-light"></span> Remaining <strong id="stRemainText">36 min</strong></div>
+                <div class="st-limit">Daily Limit: <strong id="stLimitText">2h</strong></div>
+              </div>
+              <div class="status-pill status-good" id="stStatusPill"><i class="fa-solid fa-circle-check"></i> You're within today's limit</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-7">
+          <div class="card kc-card h-100">
+            <div class="kc-card-head">
+              <h2 class="kc-card-title"><i class="fa-solid fa-chart-line text-success"></i> Learning Progress</h2>
+            </div>
+            <div class="overall-progress">
+              <div class="ring-progress" id="dashOverallRing" data-value="72">
+                <span>72%</span>
+              </div>
+              <div class="flex-grow-1">
+                <div class="fw-bold mb-1">Overall Progress</div>
+                <div class="text-muted small">Across all subjects this month</div>
+              </div>
+            </div>
+            <div id="subjectProgressList" class="subject-progress-list"></div>
+          </div>
+        </div>
+
+        <div class="col-lg-5">
+          <div class="card kc-card h-100">
+            <div class="kc-card-head">
+              <h2 class="kc-card-title"><i class="fa-solid fa-trophy text-warning"></i> Recent Achievements</h2>
+              <button class="link-btn" data-nav="achievements">View All</button>
+            </div>
+            <div id="recentAchievements" class="achievement-mini-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== LEARNING ===================== -->
+    <section class="page" id="page-learning" data-page="learning">
+      <div class="page-head">
+        <h1>Learning Center <span aria-hidden="true">📚</span></h1>
+        <p class="text-muted">Explore subjects, lessons, videos and activities.</p>
+      </div>
+
+      <div class="subtabs" role="tablist" aria-label="Learning sections">
+        <button class="subtab active" data-tab="subjects" role="tab" aria-selected="true">Subjects</button>
+        <button class="subtab" data-tab="lessons" role="tab" aria-selected="false">Lessons</button>
+        <button class="subtab" data-tab="videos" role="tab" aria-selected="false">Videos</button>
+        <button class="subtab" data-tab="activities" role="tab" aria-selected="false">Activities</button>
+      </div>
+
+      <!-- Subjects tab -->
+      <div class="tab-panel active" id="tab-subjects">
+        <div class="chip-filters" id="subjectCategoryFilters">
+          <button class="chip active" data-filter="all">All</button>
+          <button class="chip" data-filter="Mathematics">Mathematics</button>
+          <button class="chip" data-filter="Science">Science</button>
+          <button class="chip" data-filter="English">English</button>
+          <button class="chip" data-filter="Creativity">Creativity</button>
+          <button class="chip" data-filter="General Knowledge">General Knowledge</button>
+        </div>
+        <div class="row g-4" id="subjectsGrid"></div>
+      </div>
+
+      <!-- Lessons tab -->
+      <div class="tab-panel" id="tab-lessons">
+        <div class="filter-bar">
+          <div class="filter-search"><i class="fa-solid fa-magnifying-glass"></i>
+            <input type="search" id="lessonSearch" placeholder="Search lessons…" aria-label="Search lessons">
+          </div>
+          <select class="form-select kc-select" id="lessonSubjectFilter" aria-label="Filter by subject">
+            <option value="all">All Subjects</option>
+          </select>
+          <select class="form-select kc-select" id="lessonDifficultyFilter" aria-label="Filter by difficulty">
+            <option value="all">All Levels</option>
+            <option value="Beginner">Beginner</option>
+            <option value="Intermediate">Intermediate</option>
+            <option value="Advanced">Advanced</option>
+          </select>
+        </div>
+        <div id="lessonsList" class="lesson-list"></div>
+      </div>
+
+      <!-- Videos tab -->
+      <div class="tab-panel" id="tab-videos">
+        <div class="row g-4" id="videosGrid"></div>
+      </div>
+
+      <!-- Activities tab -->
+      <div class="tab-panel" id="tab-activities">
+        <div class="chip-filters" id="activityCategoryFilters">
+          <button class="chip active" data-filter="all">All</button>
+          <button class="chip" data-filter="Drawing">Drawing</button>
+          <button class="chip" data-filter="Reading">Reading</button>
+          <button class="chip" data-filter="Mathematics">Mathematics</button>
+          <button class="chip" data-filter="Puzzle">Puzzle</button>
+          <button class="chip" data-filter="Memory">Memory</button>
+          <button class="chip" data-filter="Creativity">Creativity</button>
+          <button class="chip" data-filter="Problem Solving">Problem Solving</button>
+        </div>
+        <div class="row g-4" id="activitiesGrid"></div>
+      </div>
+    </section>
+
+    <!-- ===================== GAMES ===================== -->
+    <section class="page" id="page-games" data-page="games">
+      <div class="page-head">
+        <h1>Learning Games <span aria-hidden="true">🎮</span></h1>
+        <p class="text-muted">Learn while you play!</p>
+      </div>
+
+      <h2 class="section-label">Educational Games</h2>
+      <div class="row g-4 mb-4" id="gamesEducational"></div>
+
+      <h2 class="section-label">Memory Games</h2>
+      <div class="row g-4 mb-4" id="gamesMemory"></div>
+
+      <h2 class="section-label">Quiz</h2>
+      <div class="row g-4 mb-4" id="gamesQuiz"></div>
+    </section>
+
+    <!-- ===================== MY PROGRESS ===================== -->
+    <section class="page" id="page-progress" data-page="progress">
+      <div class="page-head">
+        <h1>My Progress <span aria-hidden="true">📈</span></h1>
+        <p class="text-muted">Track how far you've come.</p>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <div class="card kc-card h-100 text-center">
+            <div class="ring-progress ring-lg mx-auto" id="progressOverallRing" data-value="72"><span>72%</span></div>
+            <div class="fw-bold mt-2">Overall Learning Progress</div>
+          </div>
+        </div>
+        <div class="col-lg-8">
+          <div class="card kc-card h-100">
+            <div class="kc-card-head"><h2 class="kc-card-title"><i class="fa-solid fa-calendar-week text-primary"></i> Weekly Learning Activity</h2></div>
+            <canvas id="weeklyLearningChart" height="140"></canvas>
+          </div>
+        </div>
+
+        <div class="col-12">
+          <h2 class="section-label">Subject Progress</h2>
+          <div class="row g-4" id="progressSubjectCards"></div>
+        </div>
+
+        <div class="col-12">
+          <h2 class="section-label">Activity History</h2>
+          <div class="card kc-card">
+            <div class="table-responsive-card" id="activityHistoryTable"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ACHIEVEMENTS ===================== -->
+    <section class="page" id="page-achievements" data-page="achievements">
+      <div class="page-head">
+        <h1><i class="fa-solid fa-trophy text-warning"></i> Achievement Center</h1>
+        <p class="text-muted"><span id="achievementCount">12 / 25</span> Achievements Unlocked</p>
+      </div>
+      <div class="row g-4" id="achievementsGrid"></div>
+    </section>
+
+    <!-- ===================== MOOD ===================== -->
+    <section class="page" id="page-mood" data-page="mood">
+      <div class="page-head mood-head">
+        <span class="deco-blob db-1" aria-hidden="true"></span>
+        <span class="deco-blob db-2" aria-hidden="true"></span>
+        <span class="deco-emoji de-1" aria-hidden="true">😊</span>
+        <span class="deco-emoji de-2" aria-hidden="true">🌟</span>
+        <span class="deco-emoji de-3" aria-hidden="true">💛</span>
+        <h1>How are you feeling today? <span aria-hidden="true">💛</span></h1>
+        <p class="text-muted">This helps your parent understand your day. It's just for wellbeing tracking, not a diagnosis.</p>
+      </div>
+
+      <div class="card kc-card">
+        <div class="mood-picker" id="moodPicker">
+          <button class="mood-btn" data-mood="Happy" data-emoji="😊"><span>😊</span><small>Happy</small></button>
+          <button class="mood-btn" data-mood="Sad" data-emoji="😢"><span>😢</span><small>Sad</small></button>
+          <button class="mood-btn" data-mood="Angry" data-emoji="😡"><span>😡</span><small>Angry</small></button>
+          <button class="mood-btn" data-mood="Frustrated" data-emoji="😣"><span>😣</span><small>Frustrated</small></button>
+          <button class="mood-btn" data-mood="Neutral" data-emoji="😐"><span>😐</span><small>Neutral</small></button>
+        </div>
+        <div id="moodFollowup" class="mood-followup" hidden>
+          <div class="mood-selected-line">You selected: <strong id="moodSelectedText"></strong></div>
+          <div class="text-muted small mb-2">Would you like to tell us more?</div>
+          <div class="mood-quick-replies" id="moodQuickReplies"></div>
+        </div>
+      </div>
+
+      <div class="row g-4 mt-1">
+        <div class="col-lg-6">
+          <div class="card kc-card h-100">
+            <div class="kc-card-head"><h2 class="kc-card-title"><i class="fa-solid fa-clock-rotate-left text-primary"></i> Today's Mood History</h2></div>
+            <div id="moodHistoryList" class="mood-history-list"></div>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="card kc-card h-100">
+            <div class="kc-card-head"><h2 class="kc-card-title"><i class="fa-solid fa-chart-line text-success"></i> Weekly Mood Chart</h2></div>
+            <canvas id="moodWeeklyChart" height="180"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SCREEN TIME ===================== -->
+    <section class="page" id="page-screentime" data-page="screentime">
+      <div class="page-head">
+        <h1>Screen Time <span aria-hidden="true">⏱️</span></h1>
+        <p class="text-muted">Balance learning, play and rest.</p>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-md-4">
+          <div class="card kc-card stat-card">
+            <div class="stat-icon bg-grad-primary"><i class="fa-solid fa-calendar-day"></i></div>
+            <div><div class="stat-value">1h 24m <span class="text-muted fs-6 fw-normal">/ 2h</span></div><div class="stat-label">Today</div></div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card kc-card stat-card">
+            <div class="stat-icon bg-grad-info"><i class="fa-solid fa-chart-simple"></i></div>
+            <div><div class="stat-value">1h 38m</div><div class="stat-label">Weekly Average</div></div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card kc-card stat-card">
+            <div class="stat-icon bg-grad-warning"><i class="fa-solid fa-shield-halved"></i></div>
+            <div><div class="stat-value" id="screenLimitDisplay">2h</div><div class="stat-label">Daily Limit</div></div>
+          </div>
+        </div>
+
+        <div class="col-lg-7">
+          <div class="card kc-card h-100">
+            <div class="kc-card-head"><h2 class="kc-card-title"><i class="fa-solid fa-calendar-week text-primary"></i> Weekly Screen Time</h2></div>
+            <canvas id="screenTimeWeeklyChart" height="170"></canvas>
+          </div>
+        </div>
+        <div class="col-lg-5">
+          <div class="card kc-card h-100">
+            <div class="kc-card-head"><h2 class="kc-card-title"><i class="fa-solid fa-layer-group text-success"></i> Usage by Category</h2></div>
+            <div id="screenTimeCategoryList" class="category-usage-list"></div>
+          </div>
+        </div>
+
+        <div class="col-12">
+          <div class="card kc-card">
+            <div class="kc-card-head"><h2 class="kc-card-title"><i class="fa-solid fa-sliders text-primary"></i> Daily Screen Time Limit</h2></div>
+            <div class="limit-control">
+              <button class="stepper-btn" id="limitMinus" aria-label="Decrease limit"><i class="fa-solid fa-minus"></i></button>
+              <div class="limit-display" id="limitValueText">2 hours</div>
+              <button class="stepper-btn" id="limitPlus" aria-label="Increase limit"><i class="fa-solid fa-plus"></i></button>
+              <button class="btn btn-primary-grad btn-pill ms-md-3" id="saveLimitBtn"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PARENT DASHBOARD ===================== -->
+    <section class="page" id="page-parent" data-page="parent">
+      <div class="page-head parent-head">
+        <h1>Parent Dashboard</h1>
+        <p class="text-muted">Emma's Learning Overview</p>
+      </div>
+
+      <div class="subtabs" role="tablist" aria-label="Parent dashboard sections">
+        <button class="subtab active" data-ptab="overview" role="tab" aria-selected="true">Overview</button>
+        <button class="subtab" data-ptab="screentime" role="tab" aria-selected="false">Screen Time</button>
+        <button class="subtab" data-ptab="reports" role="tab" aria-selected="false">Activity Reports</button>
+      </div>
+
+      <!-- Overview -->
+      <div class="tab-panel active" id="ptab-overview">
+        <div class="row g-4">
+          <div class="col-12">
+            <div class="card kc-card child-overview-card">
+              <div class="avatar avatar-lg">👧</div>
+              <div class="child-overview-info">
+                <h3>Emma <span class="text-muted fw-normal">· Age 8</span></h3>
+                <div class="child-overview-stats">
+                  <div><strong>72%</strong><span>Learning Progress</span></div>
+                  <div><strong>1h 24m</strong><span>Screen Time</span></div>
+                  <div><strong>18</strong><span>Activities Completed</span></div>
+                  <div><strong>🔥 7 Days</strong><span>Current Streak</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-7">
+            <div class="card kc-card h-100">
+              <div class="kc-card-head"><h2 class="kc-card-title">Weekly Learning Progress</h2></div>
+              <canvas id="parentWeeklyChart" height="160"></canvas>
+            </div>
+          </div>
+          <div class="col-lg-5">
+            <div class="card kc-card h-100">
+              <div class="kc-card-head"><h2 class="kc-card-title">Subject Performance</h2></div>
+              <canvas id="parentSubjectChart" height="200"></canvas>
+            </div>
+          </div>
+          <div class="col-12">
+            <div class="card kc-card">
+              <div class="kc-card-head"><h2 class="kc-card-title">Quiz Scores &amp; Streak</h2></div>
+              <div id="parentQuizScores" class="quiz-score-row"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Screen time -->
+      <div class="tab-panel" id="ptab-screentime">
+        <div class="row g-4">
+          <div class="col-md-4">
+            <div class="card kc-card stat-card"><div class="stat-icon bg-grad-primary"><i class="fa-solid fa-calendar-day"></i></div><div><div class="stat-value">1h 24m</div><div class="stat-label">Today's Usage</div></div></div>
+          </div>
+          <div class="col-md-4">
+            <div class="card kc-card stat-card"><div class="stat-icon bg-grad-warning"><i class="fa-solid fa-shield-halved"></i></div><div><div class="stat-value">2h</div><div class="stat-label">Daily Limit</div></div></div>
+          </div>
+          <div class="col-md-4">
+            <div class="card kc-card stat-card"><div class="stat-icon bg-grad-success"><i class="fa-solid fa-hourglass-end"></i></div><div><div class="stat-value">36m</div><div class="stat-label">Remaining</div></div></div>
+          </div>
+          <div class="col-lg-7">
+            <div class="card kc-card h-100">
+              <div class="kc-card-head"><h2 class="kc-card-title">Weekly Screen Time</h2></div>
+              <canvas id="parentScreenTimeChart" height="170"></canvas>
+            </div>
+          </div>
+          <div class="col-lg-5">
+            <div class="card kc-card h-100">
+              <div class="kc-card-head"><h2 class="kc-card-title">Category Usage</h2></div>
+              <div id="parentCategoryUsage" class="category-usage-list"></div>
+            </div>
+          </div>
+          <div class="col-12">
+            <div class="card kc-card">
+              <div class="kc-card-head"><h2 class="kc-card-title">Screen Time Alerts</h2></div>
+              <p class="text-muted small">Notify when child reaches:</p>
+              <div class="radio-pill-group" id="alertThresholdGroup">
+                <label class="radio-pill"><input type="radio" name="alertThreshold" value="75"> 75%</label>
+                <label class="radio-pill"><input type="radio" name="alertThreshold" value="90"> 90%</label>
+                <label class="radio-pill"><input type="radio" name="alertThreshold" value="100" checked> 100%</label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reports -->
+      <div class="tab-panel" id="ptab-reports">
+        <div class="filter-bar">
+          <select class="form-select kc-select" id="reportDateRange" aria-label="Date range">
+            <option>This Week</option>
+            <option>Last Week</option>
+            <option>This Month</option>
+          </select>
+          <select class="form-select kc-select" id="reportSubjectFilter" aria-label="Filter by subject">
+            <option value="all">All Subjects</option>
+          </select>
+          <select class="form-select kc-select" id="reportTypeFilter" aria-label="Filter by activity type">
+            <option value="all">All Types</option>
+            <option value="Lesson">Lesson</option>
+            <option value="Game">Game</option>
+            <option value="Activity">Activity</option>
+          </select>
+          <select class="form-select kc-select" id="reportStatusFilter" aria-label="Filter by status">
+            <option value="all">All Status</option>
+            <option value="Completed">Completed</option>
+            <option value="In Progress">In Progress</option>
+          </select>
+        </div>
+
+        <div class="row g-4 mb-2">
+          <div class="col-6 col-md-3"><div class="card kc-card stat-card-sm"><div class="stat-value" id="reportTotal">24</div><div class="stat-label">Total Activities</div></div></div>
+          <div class="col-6 col-md-3"><div class="card kc-card stat-card-sm"><div class="stat-value" id="reportCompleted">18</div><div class="stat-label">Completed</div></div></div>
+          <div class="col-6 col-md-3"><div class="card kc-card stat-card-sm"><div class="stat-value" id="reportAvgScore">84%</div><div class="stat-label">Average Score</div></div></div>
+          <div class="col-6 col-md-3"><div class="card kc-card stat-card-sm"><div class="stat-value" id="reportTime">6h 25m</div><div class="stat-label">Learning Time</div></div></div>
+        </div>
+
+        <div class="card kc-card">
+          <div class="table-responsive-card" id="reportsTable"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SETTINGS ===================== -->
+    <section class="page" id="page-settings" data-page="settings">
+      <div class="page-head">
+        <h1>Settings <span aria-hidden="true">⚙️</span></h1>
+        <p class="text-muted">Manage profile, learning preferences and notifications.</p>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-lg-6">
+          <div class="card kc-card h-100">
+            <div class="kc-card-head"><h2 class="kc-card-title"><i class="fa-solid fa-child text-primary"></i> Child Profile</h2></div>
+            <form id="childProfileForm" class="kc-form">
+              <div class="mb-3"><label class="form-label" for="settingsName">Name</label><input class="form-control" id="settingsName" value="Emma"></div>
+              <div class="mb-3"><label class="form-label" for="settingsAge">Age</label><input type="number" class="form-control" id="settingsAge" value="8" min="3" max="16"></div>
+              <div class="mb-3"><label class="form-label" for="settingsAvatar">Avatar</label>
+                <select class="form-select" id="settingsAvatar">
+                  <option value="👧">👧 Girl</option>
+                  <option value="👦">👦 Boy</option>
+                  <option value="🧒">🧒 Kid</option>
+                </select>
+              </div>
+              <div class="mb-3"><label class="form-label" for="settingsLang">Preferred Language</label>
+                <select class="form-select" id="settingsLang">
+                  <option>English</option><option>Sinhala</option><option>Tamil</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary-grad btn-pill"><i class="fa-solid fa-floppy-disk"></i> Save Profile</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="card kc-card h-100">
+            <div class="kc-card-head"><h2 class="kc-card-title"><i class="fa-solid fa-graduation-cap text-success"></i> Learning Preferences</h2></div>
+            <form id="learningPrefForm" class="kc-form">
+              <div class="mb-3"><label class="form-label" for="dailyGoal">Daily Learning Goal (minutes)</label>
+                <input type="range" class="form-range" id="dailyGoal" min="10" max="120" step="5" value="45">
+                <div class="text-muted small">Current goal: <strong id="dailyGoalVal">45</strong> minutes</div>
+              </div>
+              <div class="mb-3"><label class="form-label">Preferred Subjects</label>
+                <div class="pref-check-group" id="preferredSubjects"></div>
+              </div>
+              <div class="mb-3"><label class="form-label" for="difficultyLevel">Difficulty Level</label>
+                <select class="form-select" id="difficultyLevel"><option>Beginner</option><option selected>Intermediate</option><option>Advanced</option></select>
+              </div>
+              <button type="submit" class="btn btn-primary-grad btn-pill"><i class="fa-solid fa-floppy-disk"></i> Save Preferences</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="card kc-card h-100">
+            <div class="kc-card-head"><h2 class="kc-card-title"><i class="fa-solid fa-hourglass-half text-info"></i> Screen Time</h2></div>
+            <div class="switch-row"><label for="swWarnings">Warning notifications</label><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="swWarnings" checked></div></div>
+            <div class="switch-row"><label for="swBreaks">Break reminders every 30 min</label><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="swBreaks" checked></div></div>
+            <div class="switch-row"><label for="swBedtime">Bedtime screen lock (8 PM)</label><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="swBedtime"></div></div>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="card kc-card h-100">
+            <div class="kc-card-head"><h2 class="kc-card-title"><i class="fa-solid fa-bell text-warning"></i> Notifications</h2></div>
+            <div class="switch-row"><label for="swAchieve">Achievement notifications</label><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="swAchieve" checked></div></div>
+            <div class="switch-row"><label for="swReminders">Activity reminders</label><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="swReminders" checked></div></div>
+            <div class="switch-row"><label for="swScreenWarn">Screen-time warnings</label><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="swScreenWarn" checked></div></div>
+            <div class="switch-row"><label for="swWeekly">Weekly reports</label><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="swWeekly"></div></div>
+          </div>
+        </div>
+
+        <div class="col-12">
+          <div class="card kc-card">
+            <div class="kc-card-head"><h2 class="kc-card-title"><i class="fa-solid fa-lock text-danger"></i> Account</h2></div>
+            <div class="account-actions">
+              <button class="btn btn-outline-soft" id="editProfileBtn" type="button"><i class="fa-solid fa-user-pen"></i> Edit Profile</button>
+              <button class="btn btn-outline-soft" id="changePasswordBtn" type="button"><i class="fa-solid fa-key"></i> Change Password</button>
+              <button class="btn btn-outline-danger btn-pill" id="settingsLogoutBtn" type="button"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PROFILE ===================== -->
+    <section class="page" id="page-profile" data-page="profile">
+      <div class="profile-hero">
+        <span class="deco-blob db-1" aria-hidden="true"></span>
+        <span class="deco-blob db-2" aria-hidden="true"></span>
+        <span class="deco-blob db-3" aria-hidden="true"></span>
+        <div class="avatar-ring">
+          <span class="scene-sparkle sparkle-1" aria-hidden="true">✨</span>
+          <span class="scene-sparkle sparkle-2" aria-hidden="true">⭐</span>
+          <div class="avatar avatar-xl">👧</div>
+        </div>
+        <h1>Emma</h1>
+        <div class="profile-level">Level 8 Learner</div>
+        <div class="profile-badges">
+          <span class="badge-pill"><i class="fa-solid fa-star"></i> <span data-points-display>1,250</span> Points</span>
+          <span class="badge-pill"><i class="fa-solid fa-fire"></i> 7 Day Streak</span>
+        </div>
+      </div>
+
+      <div class="row g-4 mt-1">
+        <div class="col-md-3 col-6">
+          <div class="card kc-card stat-card-sm text-center"><div class="stat-value" data-points-display>1,250</div><div class="stat-label">Total Points</div></div>
+        </div>
+        <div class="col-md-3 col-6">
+          <div class="card kc-card stat-card-sm text-center"><div class="stat-value">12/25</div><div class="stat-label">Achievements</div></div>
+        </div>
+        <div class="col-md-3 col-6">
+          <div class="card kc-card stat-card-sm text-center"><div class="stat-value">72%</div><div class="stat-label">Learning Progress</div></div>
+        </div>
+        <div class="col-md-3 col-6">
+          <div class="card kc-card stat-card-sm text-center"><div class="stat-value">7</div><div class="stat-label">Day Streak</div></div>
+        </div>
+
+        <div class="col-lg-5">
+          <div class="card kc-card h-100">
+            <div class="kc-card-head"><h2 class="kc-card-title">Favorite Subjects</h2></div>
+            <div id="favoriteSubjects" class="favorite-subject-list"></div>
+          </div>
+        </div>
+        <div class="col-lg-7">
+          <div class="card kc-card h-100">
+            <div class="kc-card-head"><h2 class="kc-card-title">Recent Activities</h2></div>
+            <div id="profileRecentActivities" class="recent-activity-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ============ GAME MODAL ============ -->
+<div class="modal fade" id="gameModal" tabindex="-1" aria-labelledby="gameModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content kc-modal">
+      <div class="modal-header">
+        <h5 class="modal-title" id="gameModalLabel"><span id="gameModalIcon">🧠</span> <span id="gameModalTitle">Game</span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div id="gameProgressText" class="game-progress-text">Question 1 of 5</div>
+        <div class="progress kc-progress mb-3"><div class="progress-bar bg-grad-primary" id="gameProgressBar" style="width:20%"></div></div>
+        <h4 id="gameQuestionText" class="game-question"></h4>
+        <div id="gameOptions" class="game-options"></div>
+        <div id="gameFeedback" class="game-feedback" hidden></div>
+        <div id="gameResult" class="game-result" hidden>
+          <div class="game-result-emoji">🎉</div>
+          <h4>Great job!</h4>
+          <p>You scored <strong id="gameFinalScore"></strong></p>
+          <p class="text-muted">Points earned: <strong id="gamePointsEarned"></strong></p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-soft" data-bs-dismiss="modal" id="gameCloseBtn">Close</button>
+        <button type="button" class="btn btn-primary-grad" id="gameSubmitBtn">Submit</button>
+        <button type="button" class="btn btn-primary-grad" id="gamePlayAgainBtn" hidden>Play Again</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ VIDEO MODAL ============ -->
+<div class="modal fade" id="videoModal" tabindex="-1" aria-labelledby="videoModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content kc-modal">
+      <div class="modal-header">
+        <h5 class="modal-title" id="videoModalLabel">Video Title</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="video-placeholder" id="videoPlaceholder">
+          <i class="fa-solid fa-circle-play"></i>
+          <span>Sample video preview</span>
+        </div>
+        <p class="mt-3 mb-1"><span class="badge-tag" id="videoModalSubject">Subject</span> <span class="text-muted small" id="videoModalDuration"></span></p>
+        <p class="text-muted" id="videoModalDesc"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ACTIVITY START MODAL ============ -->
+<div class="modal fade" id="activityModal" tabindex="-1" aria-labelledby="activityModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content kc-modal text-center">
+      <div class="modal-body py-5">
+        <div class="activity-modal-emoji" id="activityModalEmoji">🎨</div>
+        <h4 id="activityModalTitle">Activity</h4>
+        <p class="text-muted" id="activityModalDesc"></p>
+        <div class="spinner-border text-primary my-3" role="status" id="activityModalSpinner"><span class="visually-hidden">Loading...</span></div>
+        <div id="activityModalDone" hidden>
+          <div class="fs-1">✅</div>
+          <p class="fw-bold">Activity Completed!</p>
+          <p class="text-success">+<span id="activityModalPoints"></span> points earned</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bootstrap JS bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<!-- App JS -->
+<script src="js/app.js"></script>
+</body>
+</html>
