@@ -11,7 +11,7 @@ Nuxt 4, Vue 3, Tailwind CSS, JavaScript. **Phase 1**: every screen works with sa
 - **Parent logins**: made by a teacher or admin (Parent logins → Add). The same staff add each child and link it to the parent. After signing in, the parent sees only their own children and cannot change those details. There is no public registration.
 - **Admissions**: teachers, admissions staff and admins review each application, set the answer with a message, and tell the family by email, WhatsApp or phone (the text is prepared; automatic email comes with the API). An approved child is enrolled and the parent’s login is made from the same screen.
 - **Sections** (Dashboard → Sections): admins and teachers build sections (cards, picture and text, photos, video, play activities, notice) for the main home page, the parents' home or both, and reorder, rename or hide the ready-made ones.
-- **Who manages what**: teachers manage every section, activity, page, photo and parent login. Staff logins and system settings are for the Super Admin only.
+- **Who manages what**: the Super Admin can do everything a teacher can. Teachers manage every section, activity, page, photo and parent login. Staff logins and system settings are for the Super Admin only.
 - **Photos**: any image type can be uploaded, many at once. HEIC and TIFF files are converted in the browser (`utils/images.js`, with heic-to and utif2); moving GIFs become still pictures.
 - **Theme**: light from 6.30 am to 5.00 pm on the device clock, dark otherwise. The sun/moon button overrides it.
 - **Splash screen**: on every full page load (`server/plugins/splash.js`, removed by `plugins/splash.client.js`).
