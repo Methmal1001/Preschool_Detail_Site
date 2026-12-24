@@ -1,14 +1,14 @@
 <script setup>
-import { classroomApi } from '~/services/classroom.js'
+import { workbenchApi } from '~/services/workbench.js'
 import { publicApi } from '~/services/public.js'
 definePageMeta({ layout: 'portal' })
 const { session } = useAuth()
 const { api } = usePortal()
 const today = schoolToday()
 const { data } = await useAsyncData('portal-home', async () => {
-  const [children, announcements, bench, sections] = await Promise.all([api.children(), publicApi.announcements(20), publicApi.workbench(), api.sections()])
+  const [children, announcements, bench, sections] = await Promise.all([api.children(), publicApi.announcements(20), workbenchApi.everything(), api.sections()])
   const daily = await Promise.all(children.map(async (child) => {
-    const [attendance, investments, done] = await Promise.all([api.attendance(child.id), api.investments(child.id), classroomApi.doneTasks(child.id)])
+    const [attendance, investments, done] = await Promise.all([api.attendance(child.id), api.investments(child.id), workbenchApi.doneTasks(child.id)])
     const tasks = bench.tasks.filter(t => !Number(t.classId) || Number(t.classId) === Number(child.classId))
     return { ...child, today: attendance.find(a => a.date === today)?.status || '', week: investments.find(i => i.week === weekStart(today))?.amount ?? null, tasks: tasks.length, done: tasks.filter(t => done.includes(t.id)).length }
   }))

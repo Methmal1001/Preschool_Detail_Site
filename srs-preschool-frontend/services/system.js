@@ -1,8 +1,7 @@
-import { store } from './mock/store.js'
+import { http } from './http.js'
 
-/** Site-wide documents and maintenance, for administrators. */
+/** School settings (Super Admin) and website text. */
 export const systemApi = {
-  saveSettings: data => store.saveDocument('settings', data),
-  saveContent: data => store.saveDocument('content', data),
-  resetDemo: () => store.reset()
+  saveSettings: data => http.put('/settings', data),
+  saveContent: data => http.put('/content', data)
 }

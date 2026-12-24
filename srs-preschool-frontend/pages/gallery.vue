@@ -1,6 +1,6 @@
 <script setup>
 import { publicApi } from '~/services/public.js'
-const { data } = await usePublicData('gallery', () => publicApi.gallery())
+const { data } = await useAsyncData('gallery', () => publicApi.gallery())
 useSeo({ title: 'Photo and video gallery', description: 'Classroom, outdoor, sports day, concert and celebration moments from SRS Preschool.' })
 </script>
 

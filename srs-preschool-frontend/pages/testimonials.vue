@@ -1,7 +1,7 @@
 <script setup>
 import { publicApi } from '~/services/public.js'
 import { siteApi } from '~/services/site.js'
-const { data } = await usePublicData('testimonials', async () => {
+const { data } = await useAsyncData('testimonials', async () => {
   const [items, classes] = await Promise.all([publicApi.testimonials(), publicApi.classes()])
   return { items, classes: classes.map(c => c.name) }
 })

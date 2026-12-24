@@ -1,7 +1,7 @@
 <script setup>
 import { publicApi } from '~/services/public.js'
 const { settings } = useSite()
-const { data } = await usePublicData('admissions', async () => {
+const { data } = await useAsyncData('admissions', async () => {
   const [programs, classes] = await Promise.all([publicApi.programs(), publicApi.classes()])
   return { programs, classes }
 })

@@ -1,8 +1,8 @@
 <script setup>
 import { publicApi } from '~/services/public.js'
 
-const { data } = await usePublicData('home', async () => {
-  const [sections, programs, gallery, staff, bench] = await Promise.all([publicApi.sections(), publicApi.programs(), publicApi.gallery(), publicApi.staff(), publicApi.workbench()])
+const { data } = await useAsyncData('home', async () => {
+  const [sections, programs, gallery, staff, bench] = await Promise.all([publicApi.sections(), publicApi.programs(), publicApi.gallery(), publicApi.staff(), publicApi.bench()])
   return { sections, programs, photos: gallery.items.filter(i => i.type === 'image').slice(0, 7), staff: staff.slice(0, 4), bench: { words: bench.words, play: bench.play } }
 })
 const photo = ref(-1)

@@ -1,7 +1,7 @@
 <script setup>
 import { publicApi } from '~/services/public.js'
 const route = useRoute()
-const { data: event } = await usePublicData(`event-${route.params.slug}`, () => publicApi.event(route.params.slug))
+const { data: event } = await useAsyncData(`event-${route.params.slug}`, () => publicApi.event(route.params.slug))
 if (!event.value && import.meta.server) setResponseStatus(useRequestEvent(), 404)
 useSeo({ title: () => event.value?.title || 'Event', description: () => event.value?.description || '' })
 

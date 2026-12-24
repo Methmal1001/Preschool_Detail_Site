@@ -2,7 +2,6 @@
  * Describes every admin module: menu entry, who may open it, table columns, filters and form fields.
  * <AdminResource> turns the CRUD entries into complete screens.
  */
-import { slugify } from './format.js'
 import { splitLines, toWords } from './lines.js'
 import { required, email, phone, webUrl, strongPassword } from './rules.js'
 
@@ -67,8 +66,7 @@ export const ADMIN_MODULES = {
     label: 'Special events', singular: 'event', icon: 'PartyPopper', group: 'Daily work', roles: [TEACHER, EDITOR], sort: '-date',
     columns: [{ key: 'title', label: 'Event', primary: true, sort: true, thumb: true }, { key: 'date', label: 'Date', type: 'date', sort: true }, { key: 'location', label: 'Place' }, { key: 'published', label: 'Visibility', type: 'published' }],
     filters: [{ key: 'category', label: 'Type', options: ['School visit', 'Exhibition', 'Sports', 'Special activity', 'Workshop', 'Celebration', 'Outing', 'Concert'] }, publishFilter],
-    fields: [text('title', 'Title', { wide: true }), { key: 'date', label: 'Date', type: 'date', rules: required() }, { key: 'category', label: 'Type', type: 'select', options: ['School visit', 'Exhibition', 'Sports', 'Special activity', 'Workshop', 'Celebration', 'Outing', 'Concert'], rules: required() }, { key: 'startTime', label: 'Starts', type: 'time', rules: required() }, { key: 'endTime', label: 'Ends', type: 'time', rules: (value, form) => value && value <= form.startTime ? 'The end must be after the start.' : '' }, text('location', 'Place', { wide: true }), { key: 'description', label: 'Description', type: 'textarea', rules: required(), wide: true }, image(), published],
-    prepare: (values, row) => ({ ...values, slug: row?.slug || `${slugify(values.title)}-${values.date}` })
+    fields: [text('title', 'Title', { wide: true }), { key: 'date', label: 'Date', type: 'date', rules: required() }, { key: 'category', label: 'Type', type: 'select', options: ['School visit', 'Exhibition', 'Sports', 'Special activity', 'Workshop', 'Celebration', 'Outing', 'Concert'], rules: required() }, { key: 'startTime', label: 'Starts', type: 'time', rules: required() }, { key: 'endTime', label: 'Ends', type: 'time', rules: (value, form) => value && value <= form.startTime ? 'The end must be after the start.' : '' }, text('location', 'Place', { wide: true }), { key: 'description', label: 'Description', type: 'textarea', rules: required(), wide: true }, image(), published]
   },
   investments: { label: 'Weekly investment', icon: 'PiggyBank', group: 'Daily work', roles: [TEACHER] },
   words: {
@@ -105,7 +103,7 @@ export const ADMIN_MODULES = {
     columns: [{ key: 'subject', label: 'Subject', primary: true, sort: true }, { key: 'name', label: 'From', sort: true }, { key: 'createdAt', label: 'Received', type: 'date', sort: true }, { key: 'status', label: 'Status', type: 'badge' }],
     filters: [{ key: 'status', label: 'Status', options: ['New', 'Read', 'Replied'] }],
     details: [['message', 'Message'], ['email', 'Email'], ['phone', 'Phone']],
-    fields: [{ key: 'reply', label: 'Reply', type: 'textarea', rules: required('Write a reply.'), wide: true, hint: 'Parents with an account see this in their portal. Email delivery is added with the API.' }],
+    fields: [{ key: 'reply', label: 'Reply', type: 'textarea', rules: required('Write a reply.'), wide: true, hint: 'Parents with an account see this in their portal. Others need an email or a call.' }],
     prepare: values => ({ ...values, status: 'Replied' }),
     onView: row => row.status === 'New' ? { status: 'Read' } : null
   },
@@ -115,7 +113,7 @@ export const ADMIN_MODULES = {
     filters: [{ key: 'type', label: 'Type', options: ['General', 'Admission', 'Event', 'Gallery'] }],
     fields: [text('title', 'Title'), { key: 'type', label: 'Type', type: 'select', options: ['General', 'Admission', 'Event', 'Gallery'], default: 'General' }, { key: 'parentId', label: 'Send to', type: 'select', from: 'parents', first: { value: 0, label: 'All parents' }, default: 0, wide: true }, { key: 'body', label: 'Message', type: 'textarea', rules: required(), wide: true }],
     open: row => ({ ...row, parentId: row.parentId ?? 0 }),
-    prepare: (values, row) => ({ ...values, parentId: values.parentId || null, readBy: row?.readBy || [] })
+    prepare: values => ({ ...values, parentId: values.parentId || null })
   },
   sections: {
     label: 'Sections', singular: 'section', icon: 'LayoutGrid', group: 'Home pages', roles: [TEACHER, EDITOR], sort: 'order', pageSize: 50,
@@ -139,7 +137,6 @@ export const ADMIN_MODULES = {
       { key: 'buttonUrl', label: 'Website link', type: 'text', placeholder: 'https://', when: values => custom(values) && values.buttonPage === 'other', rules: [required('Add the link.'), value => /^https?:\/\/\S+$/.test(value) ? '' : 'Enter a full link that starts with https://.'] },
       { ...published, label: 'Show this section', wide: true }
     ],
-    prepare: (values, row) => ({ ...values, kind: row?.builtin ? row.kind : values.kind, order: row?.order ?? Math.floor(Date.now() / 1000) }),
     canDelete: row => row.builtin ? 'This section is part of the website. Hide it instead.' : '',
     actions: [{ label: 'Move up', icon: 'ArrowUp', when: () => true, step: -1 }, { label: 'Move down', icon: 'ArrowDown', when: () => true, step: 1 }]
   },
@@ -147,8 +144,7 @@ export const ADMIN_MODULES = {
     label: 'Class pages', singular: 'class page', icon: 'BookOpen', group: 'Learning', roles: [TEACHER, EDITOR], sort: 'order',
     columns: [{ key: 'title', label: 'Program', primary: true, sort: true, thumb: true }, { key: 'ageGroup', label: 'Age group' }, { key: 'admission', label: 'Admission', type: 'badge' }, { key: 'published', label: 'Visibility', type: 'published' }],
     filters: [{ key: 'admission', label: 'Admission', options: ['Open', 'Limited', 'Waitlist', 'Closed'] }, publishFilter],
-    fields: [text('title', 'Title'), text('ageGroup', 'Age group', { placeholder: '3 – 4 years' }), { key: 'admission', label: 'Admission', type: 'select', options: ['Open', 'Limited', 'Waitlist', 'Closed'], default: 'Open' }, color, { key: 'order', label: 'Position in the list', type: 'number', default: 10 }, text('classInfo', 'Class information'), { key: 'description', label: 'Description', type: 'textarea', rules: required(), wide: true }, { key: 'objectives', label: 'Learning objectives', type: 'list', hint: 'One per line', rules: required() }, { key: 'activities', label: 'Activities', type: 'list', hint: 'One per line', rules: required() }, { key: 'facilities', label: 'Facilities', type: 'list', hint: 'One per line', wide: true }, image(), published],
-    prepare: (values, row) => ({ ...values, slug: row?.slug || slugify(values.title) })
+    fields: [text('title', 'Title'), text('ageGroup', 'Age group', { placeholder: '3 – 4 years' }), { key: 'admission', label: 'Admission', type: 'select', options: ['Open', 'Limited', 'Waitlist', 'Closed'], default: 'Open' }, color, { key: 'order', label: 'Position in the list', type: 'number', default: 10 }, text('classInfo', 'Class information'), { key: 'description', label: 'Description', type: 'textarea', rules: required(), wide: true }, { key: 'objectives', label: 'Learning objectives', type: 'list', hint: 'One per line', rules: required() }, { key: 'activities', label: 'Activities', type: 'list', hint: 'One per line', rules: required() }, { key: 'facilities', label: 'Facilities', type: 'list', hint: 'One per line', wide: true }, image(), published]
   },
   classes: {
     label: 'Classes', singular: 'class', icon: 'School', group: 'Learning', roles: [TEACHER, ADMISSIONS, EDITOR], sort: 'name',

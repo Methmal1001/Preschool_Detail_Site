@@ -1,0 +1,6 @@
+bin/
+obj/
+.vs/
+*.user
+# Uploaded photos, documents of applications and the signing key
+App_Data/

@@ -38,7 +38,7 @@ async function saveStatus() {
 }
 const enrol = () => act(() => admissionsApi.enrol(current.value.id, classId.value), 'The child is enrolled as a student.')
 async function remove(row) {
-  if (!await confirm({ title: 'Delete this application?', message: `All details for ${row.childName} (${row.reference}) will be removed permanently.`, action: 'Delete', danger: true })) return
+  if (!await confirm({ title: 'Delete this application?', message: `All details for ${row.childName} (${row.reference}) will disappear from every list.`, action: 'Delete', danger: true })) return
   try { await resources.admissions.remove(row.id); toast.success('The application was deleted.'); await table.load() } catch (error) { toast.error(error.message) }
 }
 const sections = computed(() => {
@@ -69,7 +69,7 @@ const sections = computed(() => {
         <form v-if="current.status === 'Approved' && !current.studentId" class="grid gap-4 rounded-3xl bg-mint-100 p-5 sm:grid-cols-[1fr_auto] sm:items-end" @submit.prevent="enrol"><UiField v-model="classId" label="Enrol in a class" type="select" :options="classes" /><UiButton type="submit" class="min-h-[3.25rem]" :disabled="!classId" :busy="busy">Enrol child</UiButton></form>
         <div v-if="current.studentId" class="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-mint-100 p-5"><p class="flex items-center gap-2 font-semibold text-mint-600"><UiIcon name="CircleCheck" />Enrolled as a student</p><UiButton v-if="!hasLogin" :to="{ path: '/admin/parents', query: { edit: current.parentId } }" icon="Users" data-test="make-login">Make the parent’s login</UiButton><p v-else>The parent sees the child in their login.</p></div>
         <section v-for="[title, rows] in sections" :key="title"><h3 class="mb-3 text-lg">{{ title }}</h3><dl class="grid gap-4 sm:grid-cols-2"><div v-for="[label, value] in rows" :key="label"><dt class="text-sm text-navy-500">{{ label }}</dt><dd class="break-words font-medium text-navy-900">{{ value }}</dd></div></dl></section>
-        <section><h3 class="mb-3 text-lg">Documents</h3><ul v-if="current.documents.length" class="space-y-2"><li v-for="doc in current.documents" :key="doc.name" class="flex items-center gap-3"><UiIcon name="FileText" class="text-navy-500" /><span class="break-all">{{ doc.name }}</span><span class="text-sm text-navy-500">{{ formatSize(doc.size) }}</span></li></ul><p v-else>No documents added.</p></section>
+        <section><h3 class="mb-3 text-lg">Documents</h3><ul v-if="current.documents.length" class="space-y-2"><li v-for="doc in current.documents" :key="doc.id" class="flex items-center gap-3"><UiIcon name="FileText" class="text-navy-500" /><a v-if="doc.hasFile" :href="admissionsApi.documentLink(current.id, doc)" class="link break-all" data-test="document">{{ doc.name }}</a><span v-else class="break-all">{{ doc.name }}</span><span class="text-sm text-navy-500">{{ formatSize(doc.size) }}</span></li></ul><p v-else>No documents added.</p></section>
         <section><h3 class="mb-4 text-lg">History</h3><StatusTimeline :entries="current.timeline" /></section>
       </div>
     </UiModal>

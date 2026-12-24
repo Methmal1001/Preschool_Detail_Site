@@ -70,7 +70,7 @@ const save = () => {
     if (login) {
       const { password } = data
       const id = editing.value?.id
-      const saved = parents ? await (id ? authApi.updateParent(id, data) : authApi.createParent(data)) : await (id ? authApi.updateStaff(id, data) : authApi.createStaff(data))
+      const saved = parents ? await authApi.saveParent(id, data) : await authApi.saveStaff(id, data)
       if (password) handover.value = { name: saved.name, email: saved.email, password, id: saved.id, isNew: parents && !id }
     } else if (editing.value) await resource.update(editing.value.id, data)
     else await resource.create(data)
@@ -122,7 +122,7 @@ async function remove(row) {
   const problem = mod.canDelete?.(row)
   if (problem) return toast.error(problem)
   const name = row[mod.columns[0].key]
-  if (await confirm({ title: `Delete this ${mod.singular}?`, message: `“${name}” will be removed permanently. This cannot be undone.`, action: 'Delete', danger: true })) await run(() => resource.remove(row.id), `The ${mod.singular} was deleted.`)
+  if (await confirm({ title: `Delete this ${mod.singular}?`, message: `“${name}” will disappear from the website and from every list.`, action: 'Delete', danger: true })) await run(() => resource.remove(row.id), `The ${mod.singular} was deleted.`)
 }
 </script>
 

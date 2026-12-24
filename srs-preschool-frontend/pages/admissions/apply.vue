@@ -1,12 +1,12 @@
 <script setup>
 import { publicApi } from '~/services/public.js'
 import { admissionsApi } from '~/services/admissions.js'
-import { createPortalApi } from '~/services/portal.js'
+import { portalApi } from '~/services/portal.js'
 
 const { settings } = useSite()
-const { session, isParent, isAdmin } = useAuth()
+const { isParent, isAdmin } = useAuth()
 const route = useRoute()
-const { data: programs } = await usePublicData('apply-programs', () => publicApi.programs())
+const { data: programs } = await useAsyncData('apply-programs', () => publicApi.programs())
 const choices = computed(() => programs.value.filter(p => p.admission !== 'Closed').map(p => ({ value: p.id, label: `${p.title} (${p.ageGroup})${p.admission === 'Waitlist' ? ', waitlist only' : ''}` })))
 useSeo({ title: 'Apply online', description: 'Apply for a place at SRS Preschool. The online form takes about ten minutes.' })
 
@@ -32,7 +32,7 @@ const heading = ref(null)
 const go = async (index) => { step.value = index; await nextTick(); heading.value?.focus(); heading.value?.scrollIntoView({ block: 'center' }) }
 const next = () => validate(steps[step.value].fields) && go(step.value + 1)
 const send = () => validate(steps[4].fields) && submit(async () => {
-  done.value = await admissionsApi.submit(toRaw(values), session.value)
+  done.value = await admissionsApi.submit(toRaw(values))
   await nextTick()
   heading.value?.focus()
   window.scrollTo({ top: 0 })
@@ -41,7 +41,7 @@ onMounted(async () => {
   const wanted = Number(route.query.program)
   if (choices.value.some(c => c.value === wanted)) values.programId = wanted
   if (isParent.value) {
-    const profile = await createPortalApi(session.value).profile().catch(() => null)
+    const profile = await portalApi.profile().catch(() => null)
     if (profile) Object.assign(values, { guardianName: profile.name, email: profile.email, phone: profile.phone, address: profile.address })
   }
 })
@@ -64,7 +64,7 @@ const relations = ['Mother', 'Father', 'Guardian', 'Grandparent', 'Other']
       <template v-else>
         <h1 class="text-4xl tracking-tight sm:text-5xl">Apply for a place</h1>
         <p class="lead mt-3">About ten minutes. Your details are seen only by our teachers and office.</p>
-        <p v-if="settings.showSampleLabels" class="mt-4 flex gap-2 rounded-2xl bg-sun-200 px-4 py-3 text-navy-900"><UiIcon name="Info" class="mt-0.5" />Preview version: what you enter is saved only in this browser. Please use made-up details.</p>
+        <p v-if="settings.showSampleLabels" class="mt-4 flex gap-2 rounded-2xl bg-sun-200 px-4 py-3 text-navy-900"><UiIcon name="Info" class="mt-0.5" />Preview version: please use made-up details.</p>
         <ol class="mt-8 grid grid-cols-5 gap-2" aria-label="Progress"><li v-for="(item, i) in steps" :key="item.title" :aria-current="i === step ? 'step' : undefined"><span class="block h-2.5 rounded-full transition-colors duration-500" :class="i <= step ? 'bg-navy-900' : 'bg-white'" /><span class="mt-2 hidden text-sm font-semibold sm:block" :class="i === step ? 'text-navy-900' : 'text-navy-500'">{{ item.title }}</span></li></ol>
         <form novalidate class="mt-6 rounded-5xl bg-white p-6 shadow-soft sm:p-12" data-test="apply-form" @submit.prevent="step < 4 ? next() : send()">
           <p class="font-semibold text-sky-700">Step {{ step + 1 }} of 5</p>

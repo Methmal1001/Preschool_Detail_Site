@@ -22,4 +22,3 @@ export function formatAge(dateOfBirth) {
   return `${years} yr ${months % 12} mo`
 }
 export const formatSize = bytes => bytes > 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
-export const slugify = text => text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')

@@ -1,9 +1,9 @@
 <script setup>
 definePageMeta({ layout: 'bench' })
-import { publicApi } from '~/services/public.js'
+import { workbenchApi } from '~/services/workbench.js'
 const route = useRoute()
 const { addStars, start } = useWorkbench()
-const { data: activity } = await usePublicData(`play-${route.params.id}`, () => publicApi.playActivity(route.params.id))
+const { data: activity } = await useAsyncData(`play-${route.params.id}`, () => workbenchApi.playActivity(route.params.id))
 onMounted(() => onNuxtReady(start))
 const round = ref(0)
 const result = ref(0)

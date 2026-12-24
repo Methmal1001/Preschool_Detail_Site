@@ -4,7 +4,7 @@
   "description": "Shortcuts so the project can be started from the repository root.",
   "scripts": {
     "postinstall": "npm --prefix srs-preschool-frontend install",
-    "dev": "npm --prefix srs-preschool-frontend run dev",
+    "dev": "node scripts/dev.mjs",
     "build": "npm --prefix srs-preschool-frontend run build",
     "preview": "npm --prefix srs-preschool-frontend run preview"
   }

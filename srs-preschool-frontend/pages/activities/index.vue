@@ -2,7 +2,7 @@
 import { publicApi } from '~/services/public.js'
 const route = useRoute()
 const router = useRouter()
-const { data: activities } = await usePublicData('activities', () => publicApi.activities())
+const { data: activities } = await useAsyncData('activities', () => publicApi.activities())
 const category = ref('')
 const categories = computed(() => [...new Set(activities.value.map(a => a.category))])
 const shown = computed(() => activities.value.filter(a => !category.value || a.category === category.value))

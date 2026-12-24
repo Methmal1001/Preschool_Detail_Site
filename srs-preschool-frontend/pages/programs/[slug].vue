@@ -1,7 +1,7 @@
 <script setup>
 import { publicApi } from '~/services/public.js'
 const route = useRoute()
-const { data } = await usePublicData(`program-${route.params.slug}`, async () => {
+const { data } = await useAsyncData(`program-${route.params.slug}`, async () => {
   const [program, classes, all] = await Promise.all([publicApi.program(route.params.slug), publicApi.classes(), publicApi.programs()])
   return { program, classes: classes.filter(c => Number(c.programId) === program?.id), others: all.filter(p => p.slug !== route.params.slug).slice(0, 3) }
 })

@@ -1,6 +1,6 @@
 <script setup>
 import { publicApi } from '~/services/public.js'
-const { data: programs } = await usePublicData('programs', () => publicApi.programs())
+const { data: programs } = await useAsyncData('programs', () => publicApi.programs())
 useSeo({ title: 'Our classes', description: 'Baby Class and Upper Class at SRS Preschool. Sinhala medium, 8.30 to 11.30 am, with daily English practice.' })
 </script>
 

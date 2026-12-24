@@ -1,9 +1,8 @@
-/** Submissions from public visitors. */
-import { resources } from './resources.js'
+/** Forms on the website for signed-in parents. */
+import { http } from './http.js'
 
 export const siteApi = {
-  sendMessage: ({ name, email, phone, subject, message }) =>
-    resources.messages.create({ name, email, phone, subject, message, status: 'New', reply: '', parentId: null }),
-  submitTestimonial: ({ parentName, childClass, classConsent, rating, review }) =>
-    resources.testimonials.create({ parentName, childClass: classConsent ? childClass : '', classConsent, rating, review, photo: '', status: 'Pending' })
+  sendMessage: form => http.post('/submissions/message', form),
+  /** Shown on the website after staff approve it. */
+  submitTestimonial: form => http.post('/submissions/testimonial', form)
 }

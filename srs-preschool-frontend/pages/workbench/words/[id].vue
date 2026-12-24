@@ -1,10 +1,10 @@
 <script setup>
 definePageMeta({ layout: 'bench' })
 import { WordCards, WordQuiz, WordMatch, WordSpell } from '#components'
-import { publicApi } from '~/services/public.js'
+import { workbenchApi } from '~/services/workbench.js'
 const route = useRoute()
 const { addStars, start } = useWorkbench()
-const { data: set } = await usePublicData(`words-${route.params.id}`, () => publicApi.wordSet(route.params.id))
+const { data: set } = await useAsyncData(`words-${route.params.id}`, () => workbenchApi.wordSet(route.params.id))
 onMounted(() => onNuxtReady(start))
 const words = computed(() => toWords(set.value?.words))
 const modes = [['cards', 'Cards', 'LayoutGrid'], ['listen', 'Find it', 'Volume2'], ['match', 'Match', 'Puzzle'], ['spell', 'Spell', 'SpellCheck']]

@@ -2,7 +2,7 @@
 import { publicApi } from '~/services/public.js'
 const { content } = useSite()
 useSeo({ title: 'About us', description: 'Our story, vision, values, educational philosophy and safety standards at SRS Preschool.' })
-const { data: programs } = await usePublicData('about-programs', () => publicApi.programs())
+const { data: programs } = await useAsyncData('about-programs', () => publicApi.programs())
 const facilities = computed(() => [...new Set(programs.value.flatMap(p => p.facilities))])
 const looks = [['Heart', 'blush'], ['Languages', 'sky'], ['Puzzle', 'mint'], ['MessageCircle', 'lav'], ['Star', 'sun']]
 const reasons = computed(() => splitLines(content.value.reasons).map(([title, text = ''], i) => ({ title, text, icon: looks[i % 5][0], tone: looks[i % 5][1] })))

@@ -1,17 +1,22 @@
 /**
- * End-to-end checks in a real browser.
- * Start the built site first (npm run build, then npm run preview), then: npm run test:e2e
- * Options: BASE_URL, CHROME_PATH, JOBS (flows at once; use 2 against npm run dev); pass "layout", "flows" or the name of one flow (such as "teacher") to run a part.
+ * End-to-end checks in a real browser, against the real API and database.
+ * Build the website first (npm run build), then: npm run test:e2e
+ * Every flow gets its own temporary database, API and website (see stack.mjs), so flows cannot disturb each other or the real data.
+ * Options: CHROME_PATH, JOBS (flows at once, default 4), SITE_BUILD (folder of the built site), TEST_DB_SERVER;
+ * pass "layout", "flows", "api" or names of flows (such as "teacher parent") to run a part.
  */
 import puppeteer from 'puppeteer-core'
 import { mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { execFile } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { startStack, buildApi, sql } from './stack.mjs'
 
-const BASE = process.env.BASE_URL || 'http://localhost:3000'
 const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const WIDTHS = [320, 360, 390, 425, 768, 1024, 1280, 1440, 1920]
-const only = process.argv[2]
+const parts = process.argv.slice(2)
+const wants = (...names) => !parts.length || names.some(name => parts.includes(name))
 const PUBLIC = ['/', '/about', '/programs', '/programs/upper-class', '/admissions', '/admissions/apply', '/admissions/status', '/gallery', '/activities', '/events', '/events/annual-sports-day', '/staff', '/testimonials', '/contact', '/privacy', '/terms', '/login', '/no-such-page']
 const PORTAL = ['', '/children', '/attendance', '/investment', '/applications', '/updates', '/announcements', '/events', '/gallery', '/notifications', '/messages', '/account'].map(p => `/portal${p}`).concat(['/workbench', '/workbench/words/1', '/workbench/play/1', '/workbench/play/4', '/workbench/play/6', '/workbench/play/7', '/workbench/play/8'])
 const ADMIN = ['', '/attendance', '/investments', '/calendar', '/tasks', '/words', '/play', '/admissions', '/students', '/parents', '/messages', '/notifications', '/sections', '/programs', '/classes', '/activities', '/staff', '/updates', '/gallery', '/gallery-categories', '/events', '/announcements', '/testimonials', '/content', '/accounts', '/settings', '/account'].map(p => `/admin${p}`)
@@ -21,8 +26,9 @@ const failures = []
 let passed = 0
 const check = (ok, name) => { if (ok) passed++; else { failures.push(name); console.log('FAIL', name) } }
 
-async function newPage(context, tag) {
+async function newPage(context, tag, stack) {
   const page = await context.newPage()
+  page.stack = stack
   page.setDefaultTimeout(12000)
   // Poll on a timer: animation frames are paused in tabs that are not in front.
   const wait = page.waitForFunction.bind(page)
@@ -31,14 +37,16 @@ async function newPage(context, tag) {
   page.on('console', (message) => {
     if (!['error', 'warn'].includes(message.type())) return
     if (/404 \(|google|maps/i.test(message.text() + message.location()?.url)) return
+    // Answers such as "wrong password" are part of the checks. The browser reports them as failed loads.
+    if (/status of 4(00|01|03|09|29)/.test(message.text()) && message.location()?.url?.includes('/api/')) return
     check(false, `${tag()} console: ${message.text().slice(0, 200)}`)
   })
   await page.setRequestInterception(true)
-  page.on('request', request => request.url().startsWith(BASE) || /^(data|blob):/.test(request.url()) ? request.continue() : request.abort('blockedbyclient').catch(() => {}))
+  page.on('request', request => request.url().startsWith(stack.base) || /^(data|blob):/.test(request.url()) ? request.continue() : request.abort('blockedbyclient').catch(() => {}))
   return page
 }
 const ready = page => page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__ && document.querySelector('h1') && window.useNuxtApp?.().isHydrating === false)
-const open = async (page, url) => { await page.goto(BASE + url, { waitUntil: 'load' }); await ready(page); await new Promise(r => setTimeout(r, 250)) }
+const open = async (page, url) => { await page.goto(page.stack.base + url, { waitUntil: 'load' }); await ready(page); await new Promise(r => setTimeout(r, 250)) }
 const text = page => page.evaluate(() => document.body.innerText)
 const waitText = (page, value) => page.waitForFunction(v => document.body.innerText.includes(v), {}, value)
 const fill = async (page, name, value) => {
@@ -53,14 +61,14 @@ const fill = async (page, name, value) => {
 const click = async (page, selector) => { await page.waitForSelector(selector, { visible: true }); await page.$eval(selector, el => el.click()) }
 const signIn = async (page, who) => { await open(page, '/login'); await click(page, `[data-test="demo-${who}"]`); await page.waitForFunction(() => /^\/(admin|portal)/.test(location.pathname)); await page.waitForSelector('main h1') }
 
-async function layout(urls, who, workers) {
+async function layout(stack, urls, who, workers) {
   const context = await browser.createBrowserContext()
-  if (who) { const page = await newPage(context, () => 'login'); await signIn(page, who); await page.close() }
+  if (who) { const page = await newPage(context, () => 'login', stack); await signIn(page, who); await page.close() }
   const queue = [...urls]
   const links = new Set()
   await Promise.all(Array.from({ length: workers }, async () => {
     let url = ''
-    const page = await newPage(context, () => url)
+    const page = await newPage(context, () => url, stack)
     while (queue.length) {
       url = queue.shift()
       try {
@@ -101,16 +109,19 @@ async function layout(urls, who, workers) {
       } catch (error) { check(false, `${url} ${error.message}`) }
     }
   }))
-  for (const link of links) { const response = await fetch(BASE + link); check(response.ok, `link ${link} -> ${response.status}`) }
+  for (const link of links) { const response = await fetch(stack.base + link); check(response.ok, `link ${link} -> ${response.status}`) }
   await context.close()
 }
 
 async function flow(name, run) {
+  const stack = await startStack(name)
   const context = await browser.createBrowserContext()
-  const page = await newPage(context, () => name)
+  const page = await newPage(context, () => name, stack)
   await page.setViewport({ width: 1280, height: 900 })
   try { await run(page) } catch (error) { check(false, `${name}: ${error.message.slice(0, 200)} at ${page.url()}`) }
   await context.close()
+  check(!stack.problems().length, `${name}: server problems ${stack.problems().join(' | ')}`)
+  await stack.stop()
 }
 
 const flows = {
@@ -171,6 +182,7 @@ const flows = {
     await open(page, '/admin/admissions'); await page.waitForSelector('[data-test=table] tbody tr'); await page.type('[data-test=search]', reference)
     await page.waitForFunction(() => document.querySelectorAll('[data-test=table] tbody tr').length === 1); await click(page, '[data-test=table] tbody button'); await page.waitForSelector('[data-test=admission-detail]')
     await fill(page, 'status', 'Approved'); await fill(page, 'note', 'Please bring the birth certificate.'); await page.waitForFunction(() => !document.querySelector('[data-test=save-status]').disabled); await click(page, '[data-test=save-status]'); await click(page, '[data-test=confirm]'); await waitText(page, 'Enrol in a class')
+    check(await page.$eval('[data-test=document]', async (a) => { const r = await fetch(a.href); return r.ok && (await r.text()).startsWith('%PDF') }) && (await fetch(await page.$eval('[data-test=document]', a => a.href))).status === 401, 'only staff can open the documents')
     const told = await page.$eval('[data-test=tell-family]', e => [e.querySelector('[data-test=message]').textContent, ...[...e.querySelectorAll('a')].map(a => a.href)]); check(told[0].includes('Good news') && told[0].includes('birth certificate') && told.some(h => h.startsWith('mailto:apply@mail.example')) && told.some(h => h.startsWith('https://wa.me/94771234567')), 'message for the family is ready'); await click(page, '[data-test=told]'); await waitText(page, 'Told on')
     await page.evaluate(() => { const s = [...document.querySelectorAll('[role=dialog] select')].at(-1); s.selectedIndex = 1; s.dispatchEvent(new Event('change', { bubbles: true })) })
     await page.waitForFunction(() => { const b = [...document.querySelectorAll('button')].find(b => b.innerText === 'Enrol child'); return b && !b.disabled }); await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.innerText === 'Enrol child').click()); await waitText(page, 'Enrolled as a student'); check(true, 'approve and enrol')
@@ -196,8 +208,8 @@ const flows = {
     for (const [k, v] of Object.entries({ name: 'Nuwan Test', email: 'nuwan@mail.example', phone: '0770001112' })) await fill(page, k, v)
     await click(page, '[data-test=save]'); check((await text(page)).includes('Type a password'), 'a new login needs a password'); await fill(page, 'password', 'Kite2026'); await click(page, '[data-test=save]')
     await page.waitForSelector('[data-test=handover]'); check((await page.$eval('[data-test=handover]', e => e.innerText)).includes('Kite2026'), 'login details to hand over')
-    check(await page.evaluate(() => !Object.values(localStorage).some(v => v.includes('Kite2026'))), 'password is not stored in plain text')
-    const out = async () => { await page.goto(BASE + (page.url().includes('/admin') ? '/admin' : '/portal')); await ready(page); await click(page, '[data-test=logout]'); await page.waitForFunction(() => location.pathname === '/') }
+    check(await page.evaluate(() => !Object.values(localStorage).some(v => v.includes('Kite2026'))), 'password is not kept in the browser')
+    const out = async () => { await page.goto(page.stack.base + (page.url().includes('/admin') ? '/admin' : '/portal')); await ready(page); await click(page, '[data-test=logout]'); await page.waitForFunction(() => location.pathname === '/') }
     const into = async (password) => { if (new URL(page.url()).pathname !== '/login') await open(page, '/login'); await fill(page, 'email', 'nuwan@mail.example'); await fill(page, 'password', password); await click(page, '[data-test=login-form] button[type=submit]') }
     // Before a child is linked, the parent sees a clear message and nothing to fill in.
     await out(); check(new URL(page.url()).pathname === '/', 'sign out opens the main home page'); await into('Kite2026'); await page.waitForFunction(() => location.pathname === '/portal'); await page.waitForSelector('[data-test=no-child]'); check(!(await text(page)).includes('Maya'), 'no other family is shown')
@@ -229,7 +241,7 @@ const flows = {
   },
   async splash(page) {
     for (const visit of ['first visit', 'refresh']) {
-      if (visit === 'refresh') await page.reload({ waitUntil: 'domcontentloaded' }); else await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' })
+      if (visit === 'refresh') await page.reload({ waitUntil: 'domcontentloaded' }); else await page.goto(page.stack.base + '/', { waitUntil: 'domcontentloaded' })
       check(await page.evaluate(() => { const s = document.querySelector('#splash'); return !!s && document.elementFromPoint(innerWidth / 2, innerHeight / 2).closest('#splash') === s }), `splash covers the page on ${visit}`)
       await page.waitForFunction(() => !document.querySelector('#splash')); check(true, `splash leaves after ${visit}`)
     }
@@ -362,7 +374,8 @@ const flows = {
     await open(page, `/events/zebra-picnic-${date}`); await waitText(page, 'Add to my calendar'); check((await text(page)).includes('Zebra Picnic'), 'new event page opens')
     await open(page, '/admin/events'); await page.waitForSelector('[data-test=table] tbody tr'); await page.type('[data-test=search]', 'zebra'); await page.waitForFunction(() => document.querySelectorAll('[data-test=table] tbody tr').length === 1)
     await click(page, '[data-test=table] [data-test=toggle]'); await waitText(page, 'Draft'); check(true, 'unpublish'); await click(page, '[data-test=table] [data-test=edit]'); await fill(page, 'title', 'Zebra Party'); await click(page, '[data-test=save]'); await waitText(page, 'Zebra Party'); check(true, 'edit')
-    await click(page, '[data-test=table] [data-test=delete]'); await click(page, '[data-test=confirm]'); await waitText(page, 'No matches'); check(true, 'delete')
+    const calls = []; page.on('request', q => { if (q.url().includes('/api/')) calls.push(`${q.method()} ${new URL(q.url()).pathname}`) }); await click(page, '[data-test=table] [data-test=delete]'); await click(page, '[data-test=confirm]'); await waitText(page, 'No matches'); check(calls.some(c => /^POST \/api\/events\/\d+\/delete$/.test(c)) && !calls.some(c => c.startsWith('DELETE')), `delete is a POST: ${calls.join()}`)
+    check(await sql(page.stack.database, "SELECT isActiveStatus FROM Events WHERE Title = 'Zebra Party'") === '0', 'the deleted row stays with isActiveStatus = 0'); check(await sql(page.stack.database, "SELECT COUNT(*) FROM sys.tables t WHERE NOT EXISTS (SELECT 1 FROM sys.columns c WHERE c.object_id = t.object_id AND c.name = 'isActiveStatus')") === '0', 'every table has isActiveStatus')
     await open(page, '/admin/students'); await page.waitForSelector('[data-test=table] tbody tr'); const names = () => page.$$eval('[data-test=table] tbody tr td:first-child', e => e.map(x => x.innerText))
     await page.$eval('[data-test=table] th button', e => e.click()); await page.waitForFunction(() => document.querySelector('th[aria-sort=ascending]')); await new Promise(r => setTimeout(r, 400)); const sorted = await names(); check([...sorted].sort((a, b) => a.localeCompare(b)).join() === sorted.join(), 'sort')
     await click(page, '[aria-label="Next page"]'); await waitText(page, 'Page 2 of'); await new Promise(r => setTimeout(r, 300)); check((await names()).join() !== sorted.join(), 'pagination')
@@ -372,18 +385,32 @@ const flows = {
     await open(page, '/admin/content'); await fill(page, 'heroTitle', 'Edited Heading'); await click(page, '[data-test=content-form] button[type=submit]'); await waitText(page, 'website text is updated'); await open(page, '/'); await page.waitForFunction(() => document.querySelector('h1').innerText === 'Edited Heading'); check(true, 'content editing')
     await open(page, '/admin/settings'); await fill(page, 'phone', '+94 11 222 3333'); await click(page, '[data-test=settings-form] button[type=submit]'); await waitText(page, 'Settings saved'); await open(page, '/contact'); await waitText(page, '+94 11 222 3333'); check(true, 'settings')
     await open(page, '/admin/gallery'); await click(page, '[data-test=add]'); await fill(page, 'title', 'X'); await fill(page, 'published', true); await click(page, '[data-test=save]'); await waitText(page, 'Confirm parental consent before publishing'); check(true, 'gallery needs consent')
-    await open(page, '/admin/settings'); await click(page, '[data-test=reset-demo]'); await Promise.all([page.waitForNavigation(), click(page, '[data-test=confirm]')]); check(await page.evaluate(() => !Object.keys(localStorage).some(k => k.startsWith('srs-demo'))), 'reset demo data')
+    // A login that is no longer valid leads to the sign-in page and back.
+    await open(page, '/admin/events'); await sql(page.stack.database, "UPDATE Accounts SET SecurityStamp = 'x' WHERE Role = 'Super Admin'"); await click(page, '[data-test=add]'); await page.type('[data-test=search]', 'a'); await page.waitForFunction(() => location.pathname === '/login' && location.search.includes('events')); await click(page, '[data-test=demo-admin]'); await page.waitForFunction(() => location.pathname === '/admin/events'); check(true, 'an ended login asks to sign in again')
   }
 }
 
+const started = Date.now()
+await buildApi()
 const jobs = []
-if (!only || only === 'layout') jobs.push(layout(PUBLIC, null, 3), layout(PORTAL, 'parent', 2), layout(ADMIN, 'admin', 3))
-if (only !== 'layout') {
-  const queue = Object.entries(flows).filter(([name]) => !flows[only] || name === only)
-  const workers = Number(process.env.JOBS) || queue.length
-  jobs.push(...Array.from({ length: workers }, async () => { while (queue.length) await flow(...queue.shift()) }))
+if (wants('layout')) jobs.push((async () => {
+  const stack = await startStack('layout')
+  await Promise.all([layout(stack, PUBLIC, null, 3), layout(stack, PORTAL, 'parent', 2), layout(stack, ADMIN, 'admin', 3)])
+  check(!stack.problems().length, `layout: server problems ${stack.problems().join(' | ')}`)
+  await stack.stop()
+})())
+if (wants('api')) jobs.push((async () => {
+  const stack = await startStack('api')
+  const file = fileURLToPath(new URL('../../srs-preschool-backend/tests/api.mjs', import.meta.url))
+  await new Promise(resolve => execFile(process.execPath, [file], { env: { ...process.env, API_URL: stack.apiUrl } }, (error, out) => { console.log(out.trim()); check(!error, 'API checks'); resolve() }))
+  await stack.stop()
+})())
+const chosen = Object.entries(flows).filter(([name]) => wants(name, 'flows'))
+if (chosen.length) {
+  const queue = chosen
+  jobs.push(...Array.from({ length: Number(process.env.JOBS) || 4 }, async () => { while (queue.length) await flow(...queue.shift()) }))
 }
 await Promise.all(jobs)
 await browser.close()
-console.log(`${passed} checks passed, ${failures.length} failed`)
+console.log(`${passed} checks passed, ${failures.length} failed in ${Math.round((Date.now() - started) / 1000)} seconds`)
 process.exit(failures.length ? 1 : 0)

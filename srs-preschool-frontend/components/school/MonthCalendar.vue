@@ -1,7 +1,7 @@
 <script setup>
-import { publicApi } from '~/services/public.js'
+import { workbenchApi } from '~/services/workbench.js'
 /** The school month at a glance. `source(from, to)` returns the entries; classIds limits them to some classes. */
-const props = defineProps({ source: { type: Function, default: publicApi.calendar }, classIds: { type: Array, default: () => [] }, canAdd: Boolean })
+const props = defineProps({ source: { type: Function, default: workbenchApi.calendar }, classIds: { type: Array, default: () => [] }, canAdd: Boolean })
 defineEmits(['add'])
 const TYPES = {
   Announcement: ['blush', 'Megaphone'], 'Special event': ['lav', 'PartyPopper'], Holiday: ['sun', 'Sun'], 'Class activity': ['mint', 'Palette'],

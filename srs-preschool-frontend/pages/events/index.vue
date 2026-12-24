@@ -1,6 +1,6 @@
 <script setup>
 import { publicApi } from '~/services/public.js'
-const { data } = await usePublicData('events', async () => {
+const { data } = await useAsyncData('events', async () => {
   const [upcoming, past, announcements] = await Promise.all([publicApi.upcomingEvents(), publicApi.pastEvents({ pageSize: 100 }), publicApi.announcements()])
   return { upcoming, past: past.items, announcements }
 })

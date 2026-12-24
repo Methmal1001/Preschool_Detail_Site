@@ -4,7 +4,7 @@ import { authApi } from '~/services/auth.js'
 export const needsLogin = path => /^\/(portal|admin|workbench)(\/|$)/.test(path)
 export const homeFor = role => role === 'Parent' ? '/portal' : '/admin'
 
-/** Phase 1 session. The cookie only decides which demo screens open; the API enforces access from Phase 3. */
+/** This cookie only decides which screens open. The API checks its own token on every call. */
 export function useAuth() {
   const session = useCookie('srs_session', { sameSite: 'strict', maxAge: 60 * 60 * 8, default: () => null })
   const isParent = computed(() => session.value?.role === 'Parent')
@@ -12,6 +12,7 @@ export function useAuth() {
 
   const login = async (email, password) => { session.value = await authApi.login(email, password) }
   const logout = async () => {
+    await authApi.logout().catch(() => {}) // when the API is off, still leave this screen
     session.value = null
     await navigateTo('/')
   }

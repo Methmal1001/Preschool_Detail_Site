@@ -1,8 +1,7 @@
 <script setup>
 import { authApi } from '~/services/auth.js'
-const { session } = useAuth()
 const { values, errors, busy, validate, reset, submit } = useForm({ current: '', next: '', confirm: '' }, { current: required('Enter your current password.'), next: [required('Choose a new password.'), strongPassword()], confirm: [required('Type it again.'), sameAs('next', 'The passwords do not match.')] })
-const save = () => validate() && submit(async () => { await authApi.changePassword(session.value.email, values.current, values.next); reset(); useToast().success('Your password has been changed.') })
+const save = () => validate() && submit(async () => { await authApi.changePassword(values.current, values.next); reset(); useToast().success('Your password has been changed.') })
 </script>
 
 <template>

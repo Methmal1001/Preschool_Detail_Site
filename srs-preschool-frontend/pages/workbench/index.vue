@@ -1,9 +1,9 @@
 <script setup>
 definePageMeta({ layout: 'bench' })
-import { publicApi } from '~/services/public.js'
+import { workbenchApi } from '~/services/workbench.js'
 const bench = useWorkbench()
 const { classId, children, child, stars } = bench
-const { data } = await usePublicData('workbench', () => publicApi.workbench())
+const { data } = await useAsyncData('workbench', () => workbenchApi.everything())
 onMounted(() => onNuxtReady(bench.start))
 const words = computed(() => data.value.words.filter(bench.forClass))
 const play = computed(() => data.value.play.filter(bench.forClass))

@@ -1,5 +1,5 @@
 <script setup>
-/** Phase 1 records the file name and size only. The API stores the files from Phase 3. */
+/** Files for an application. They are sent with the form and stored privately by the API. */
 const model = defineModel({ type: Array, default: () => [] })
 const error = ref('')
 const over = ref(false)
@@ -10,7 +10,7 @@ function add(list) {
     if (!TYPES.includes(file.type)) error.value = `${file.name} was not added. Use a PDF, JPG or PNG file.`
     else if (file.size > 5 * 1024 * 1024) error.value = `${file.name} was not added. Files can be up to 5 MB.`
     else if (model.value.length >= 5) error.value = 'You can add up to 5 files.'
-    else if (!model.value.some(doc => doc.name === file.name)) model.value = [...model.value, { name: file.name, size: file.size }]
+    else if (!model.value.some(doc => doc.name === file.name)) model.value = [...model.value, { name: file.name, size: file.size, file }]
   }
 }
 const pick = (event) => { add(event.target.files); event.target.value = '' }
