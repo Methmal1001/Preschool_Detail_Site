@@ -8,8 +8,10 @@ Needs Node.js 22.22 or newer.
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000
+npm run dev        # http://localhost:3000, or the next free port shown in the terminal
 ```
+
+Run these inside `srs-preschool-frontend`, or from the repository root, which forwards the same commands.
 
 Production build: `npm run build`, then `npm run preview`.
 Set `NUXT_PUBLIC_SITE_URL` to the real address so canonical links and the sitemap are correct.

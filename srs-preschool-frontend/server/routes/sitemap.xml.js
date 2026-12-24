@@ -1,4 +1,4 @@
-import { publicApi } from '../../services/public.js'
+import { publicApi } from '~~/services/public.js'
 
 const pages = ['/', '/about', '/programs', '/admissions', '/admissions/apply', '/admissions/status', '/gallery', '/activities', '/events', '/staff', '/testimonials', '/contact', '/privacy', '/terms']
 
