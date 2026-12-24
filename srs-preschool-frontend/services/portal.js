@@ -2,6 +2,7 @@
 import { store, ApiError } from './mock/store.js'
 import { resources } from './resources.js'
 import { publicApi } from './public.js'
+import { sectionsFor } from './sections.js'
 
 export const createPortalApi = (session) => {
   const parentId = session.parentId
@@ -27,6 +28,10 @@ export const createPortalApi = (session) => {
         const cls = classes.items.find(c => c.id === Number(child.classId))
         return { ...child, className: cls?.name || 'Not assigned yet', schedule: cls?.schedule || '', room: cls?.room || '', teacher: staff.items.find(s => s.id === Number(cls?.teacherId))?.name || 'To be confirmed' }
       })
+    },
+    /** Sections made for the parents' home, for the classes of this parent's children. */
+    async sections() {
+      return sectionsFor('parents', (await api.children()).map(c => Number(c.classId)))
     },
     /** Everything for the home calendar: announcements, events, class dates and daily updates. */
     async calendar(from, to) {

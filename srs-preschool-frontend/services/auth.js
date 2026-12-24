@@ -36,7 +36,12 @@ export const authApi = {
     else if (password) await resources.accounts.create({ ...change, email: parent.email, role: 'Parent', parentId: parent.id })
     return parent
   },
-  async createAdmin({ password, ...data }) {
+  /** Staff logins are managed by administrators only. A password is only changed when one is typed. */
+  async updateStaff(id, { password, name, role, status }) {
+    const account = await resources.accounts.get(id)
+    return resources.accounts.update(id, { name, role, status, ...(password && { password: await hash(account.email, password) }) })
+  },
+  async createStaff({ password, ...data }) {
     if (await store.credentials(data.email)) throw new ApiError('An account with this email already exists.', 409, { email: 'Already in use' })
     return resources.accounts.create({ ...data, parentId: null, password: await hash(data.email, password) })
   },

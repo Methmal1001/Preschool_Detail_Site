@@ -4,6 +4,7 @@
  */
 import { store } from './mock/store.js'
 import { resources } from './resources.js'
+import { sectionsFor } from './sections.js'
 import { schoolToday, addDays } from '../utils/schoolTime.js'
 
 const today = schoolToday
@@ -40,6 +41,8 @@ export const publicApi = {
   async siteCalendar(from, to) {
     return (await publicApi.calendar(from, to)).filter(item => !item.key.startsWith('entry-'))
   },
+  /** The main home page, section by section. Sections for parents only never pass through here. */
+  sections: () => sectionsFor('site'),
   program: slug => store.find('programs', item => item.slug === slug && item.published),
   async classes() {
     const { items } = await resources.classes.list({ pageSize: 50, sort: 'id', filters: published })
@@ -62,7 +65,7 @@ export const publicApi = {
   },
   async gallery() {
     const [media, categories] = await Promise.all([
-      resources.gallery.list({ pageSize: 200, filters: { ...published, consentConfirmed: true } }),
+      resources.gallery.list({ pageSize: 200, sort: '-createdAt', filters: { ...published, consentConfirmed: true } }),
       resources.galleryCategories.list({ pageSize: 50, sort: 'id' })
     ])
     const names = Object.fromEntries(categories.items.map(c => [c.id, c.name]))

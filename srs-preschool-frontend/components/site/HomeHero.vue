@@ -16,6 +16,7 @@ const { session } = useAuth()
         <div class="mt-8 flex flex-wrap gap-3">
           <UiButton v-if="session" :to="homeFor(session.role)" size="lg" variant="sun" icon="House">Go to my home</UiButton>
           <UiButton v-else-if="settings.admissionsOpen" to="/admissions/apply" size="lg" variant="sun" icon="PenLine">Apply now</UiButton>
+          <WorkbenchButton variant="blush" />
           <UiButton to="/programs" size="lg" variant="white" icon-end="ArrowRight">See our classes</UiButton>
         </div>
         <p class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 font-semibold text-navy-900">

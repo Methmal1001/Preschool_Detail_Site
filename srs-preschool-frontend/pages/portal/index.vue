@@ -6,7 +6,7 @@ const { session } = useAuth()
 const { api } = usePortal()
 const today = schoolToday()
 const { data } = await useAsyncData('portal-home', async () => {
-  const [children, announcements, bench] = await Promise.all([api.children(), publicApi.announcements(20), publicApi.workbench()])
+  const [children, announcements, bench, sections] = await Promise.all([api.children(), publicApi.announcements(20), publicApi.workbench(), api.sections()])
   const daily = await Promise.all(children.map(async (child) => {
     const [attendance, investments, done] = await Promise.all([api.attendance(child.id), api.investments(child.id), classroomApi.doneTasks(child.id)])
     const tasks = bench.tasks.filter(t => !Number(t.classId) || Number(t.classId) === Number(child.classId))
@@ -14,7 +14,7 @@ const { data } = await useAsyncData('portal-home', async () => {
   }))
   // The newest notice that has already been given out.
   const newest = [...announcements].filter(a => a.date <= today).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)[0]
-  return { children: daily, newest }
+  return { children: daily, newest, sections }
 })
 const classIds = computed(() => data.value.children.map(c => Number(c.classId)))
 const facts = child => [
@@ -36,5 +36,6 @@ const facts = child => [
       <div class="flex items-center gap-3"><UiAvatar :name="child.name" class="h-14 w-14 rounded-full" /><div class="min-w-0"><h3 class="text-xl">{{ child.name }}</h3><p>{{ child.className }}</p></div></div>
       <ul class="mt-4 grid gap-2 sm:grid-cols-3"><li v-for="[label, value, icon, to] in facts(child)" :key="label"><NuxtLink :to="to" class="flex min-h-14 items-center gap-3 rounded-2xl bg-white px-4 py-2.5 transition active:scale-[.98] sm:h-full sm:flex-col sm:items-start sm:gap-1"><UiIcon :name="icon" /><span class="flex-1 text-sm sm:flex-none">{{ label }}</span><span class="font-display text-lg font-bold leading-tight text-navy-900">{{ value }}</span></NuxtLink></li></ul>
     </li></ul>
+    <CustomSection v-for="section in data.sections" :key="section.id" :section="section" inside />
   </div>
 </template>

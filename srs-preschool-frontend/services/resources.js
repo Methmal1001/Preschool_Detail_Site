@@ -20,6 +20,7 @@ const SEARCH_FIELDS = {
   notifications: ['title', 'body'],
   updates: ['title', 'body'],
   galleryCategories: ['name'],
+  sections: ['title', 'text'],
   accounts: ['name', 'email'],
   tasks: ['title', 'titleSi'],
   calendar: ['title', 'note'],
@@ -33,7 +34,7 @@ const DEPENDENTS = {
   classes: [['students', 'classId', 'students']],
   staff: [['classes', 'teacherId', 'classes']],
   parents: [['students', 'parentId', 'children'], ['admissions', 'parentId', 'applications']],
-  galleryCategories: [['gallery', 'categoryId', 'gallery items']]
+  galleryCategories: [['gallery', 'categoryId', 'gallery items'], ['sections', 'categoryId', 'sections']]
 }
 
 /** Records that belong to another record and are deleted with it. */

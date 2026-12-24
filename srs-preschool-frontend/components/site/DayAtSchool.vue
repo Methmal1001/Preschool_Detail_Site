@@ -1,5 +1,6 @@
 <script setup>
 /** Interactive timetable: the sun crosses the sky as you move through the day. */
+defineProps({ title: { type: String, default: 'A day at SRS' }, text: { type: String, default: '' } })
 const { content } = useSite()
 const scenes = [
   { image: 'friends', alt: 'Three laughing children sitting close together', tone: 'blush' }, { image: 'letters-table', alt: 'A classroom table with wooden letters and modelling clay', tone: 'sun' },
@@ -27,8 +28,8 @@ function onKey(event) {
   <section class="overflow-hidden pt-16 transition-colors duration-700 sm:pt-20 dark:pb-16 lg:pt-28" :class="themeOf(now.tone).mid" data-test="day">
     <div class="wrap">
       <div class="mx-auto max-w-2xl text-center">
-        <h2 class="h-section">A day at SRS</h2>
-        <p class="lead mt-4">Pick a time to see what your child might be doing.</p>
+        <h2 class="h-section">{{ title }}</h2>
+        <p v-if="text" class="lead mt-4">{{ text }}</p>
       </div>
       <div class="relative mx-auto mt-6 h-36 max-w-4xl sm:h-52" aria-hidden="true">
         <svg viewBox="0 0 100 50" preserveAspectRatio="none" class="absolute inset-0 h-full w-full"><path d="M4 50A46 41 0 0 1 96 50" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="2" stroke-dasharray="2 8" stroke-linecap="round" vector-effect="non-scaling-stroke" /></svg>

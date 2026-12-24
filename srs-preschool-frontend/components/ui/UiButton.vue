@@ -17,6 +17,7 @@ const attributes = computed(() => props.to ? { to: props.to } : props.href ? { h
 const variants = {
   primary: 'bg-navy-900 text-white hover:bg-navy-700',
   sun: 'scope-light bg-sun-400 text-navy-900 hover:bg-sun-300',
+  blush: 'scope-light bg-blush-300 text-navy-900 shadow-[0_0_0_6px_rgb(255_173_194/.28)] hover:bg-blush-200',
   white: 'bg-white text-navy-900 hover:bg-sky-50',
   outline: 'border-2 border-navy-900/15 bg-white text-navy-900 hover:border-navy-900/40',
   ghost: 'text-navy-900 hover:bg-navy-900/[.06]',

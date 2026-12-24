@@ -1,6 +1,7 @@
 <script setup>
 import { resources } from '~/services/resources.js'
 import { authApi } from '~/services/auth.js'
+import { moveSection } from '~/services/sections.js'
 
 const props = defineProps({ moduleKey: { type: String, required: true } })
 const mod = ADMIN_MODULES[props.moduleKey]
@@ -10,7 +11,7 @@ const route = useRoute()
 const toast = useToast()
 const { confirm } = useConfirm()
 const { session } = useAuth()
-const table = useAdminTable(resource, { sort: mod.sort, baseFilters: mod.baseFilters, filters: Object.fromEntries(mod.filters.map(f => [f.key, ''])) })
+const table = useAdminTable(resource, { sort: mod.sort, pageSize: mod.pageSize, baseFilters: mod.baseFilters, filters: Object.fromEntries(mod.filters.map(f => [f.key, ''])) })
 const { search, filters, page, result, loading, failure } = table
 
 // Names for related records, used by table cells, filters and select fields.
@@ -64,13 +65,14 @@ const save = () => {
       if (editing.value?.id === session.value.id && (data.role !== session.value.role || data.status !== 'Active')) throw new Error('You cannot change your own role or deactivate yourself.')
     }
     const parents = props.moduleKey === 'parents'
-    if (parents && !editing.value && !data.password) { errors.password = 'Type a password for the parent.'; return }
-    if (parents) {
+    const login = parents || props.moduleKey === 'accounts'
+    if (login && !editing.value && !data.password) { errors.password = `Type a password for the ${parents ? 'parent' : 'staff member'}.`; return }
+    if (login) {
       const { password } = data
-      const saved = editing.value ? await authApi.updateParent(editing.value.id, data) : await authApi.createParent(data)
-      if (password) handover.value = { name: saved.name, email: saved.email, password, id: saved.id, isNew: !editing.value }
+      const id = editing.value?.id
+      const saved = parents ? await (id ? authApi.updateParent(id, data) : authApi.createParent(data)) : await (id ? authApi.updateStaff(id, data) : authApi.createStaff(data))
+      if (password) handover.value = { name: saved.name, email: saved.email, password, id: saved.id, isNew: parents && !id }
     } else if (editing.value) await resource.update(editing.value.id, data)
-    else if (props.moduleKey === 'accounts') await authApi.createAdmin(data)
     else await resource.create(data)
     formOpen.value = false
     toast.success(editing.value ? 'Your changes are saved.' : `The ${mod.singular} was added.`)
@@ -78,13 +80,13 @@ const save = () => {
     emit('changed')
   })
 }
-defineExpose({ create: preset => openForm(null, preset) })
+defineExpose({ reload: () => table.load(), create: preset => openForm(null, preset) })
 
 // Sign-in details to pass on to a parent, shown once after they are set.
 const handover = ref(null)
 const handoverText = computed(() => handover.value ? `SRS Preschool\nWebsite: ${window.location.origin}/login\nEmail: ${handover.value.email}\nPassword: ${handover.value.password}` : '')
 async function copyLogin() {
-  try { await navigator.clipboard.writeText(handoverText.value); toast.success('Copied. Paste it into a message to the parent.') } catch { toast.error('Copying is blocked in this browser. Please write the details down.') }
+  try { await navigator.clipboard.writeText(handoverText.value); toast.success('Copied. Paste it into a message.') } catch { toast.error('Copying is blocked in this browser. Please write the details down.') }
 }
 
 // View
@@ -100,7 +102,7 @@ const detailRows = computed(() => {
   if (!row) return []
   const extra = (mod.details || []).map(([key, label]) => ({ key, label }))
   const known = [...mod.columns.slice(1), ...extra]
-  const rest = mod.fields.filter(f => !['password', 'image'].includes(f.type) && f.key !== mod.columns[0].key && f.key !== 'password' && !known.some(c => c.key === f.key))
+  const rest = mod.fields.filter(f => (!f.when || f.when(row)) && !['password', 'image'].includes(f.type) && f.key !== mod.columns[0].key && f.key !== 'password' && !known.some(c => c.key === f.key))
   return [...known.map(c => ({ ...c, type: c.type === 'long' ? 'text' : c.type })), ...rest.map(f => ({ key: f.key, label: f.label, empty: f.first?.label, type: f.from ? 'ref' : f.type === 'date' ? 'date' : f.type === 'checkbox' ? 'bool' : f.type }))]
 })
 const plain = (row, item) => item.type === 'bool' ? (row[item.key] ? 'Yes' : 'No') : Array.isArray(row[item.key]) ? row[item.key].join(', ') : row[item.key]
@@ -117,6 +119,8 @@ function togglePublish(row) {
 }
 async function remove(row) {
   if (props.moduleKey === 'accounts' && row.id === session.value.id) return toast.error('You cannot delete the account you are signed in with.')
+  const problem = mod.canDelete?.(row)
+  if (problem) return toast.error(problem)
   const name = row[mod.columns[0].key]
   if (await confirm({ title: `Delete this ${mod.singular}?`, message: `“${name}” will be removed permanently. This cannot be undone.`, action: 'Delete', danger: true })) await run(() => resource.remove(row.id), `The ${mod.singular} was deleted.`)
 }
@@ -132,7 +136,7 @@ async function remove(row) {
       <div v-else-if="!result.total && !loading" class="p-5 pt-0"><UiEmpty :icon="mod.icon" :title="table.filtered.value ? 'No matches' : `No ${mod.label.toLowerCase()} yet`" :text="table.filtered.value ? 'Try a different search or clear the filters.' : ''" /></div>
       <AdminTable v-else :rows="result.items" :columns="mod.columns" :lookups="lookups" :aria-sort="table.ariaSort" :loading="loading" :label="mod.label" @sort="table.toggleSort" @open="view">
         <template #actions="{ row }">
-          <button v-for="action in (mod.actions || []).filter(a => a.when(row))" :key="action.label" type="button" class="icon-btn" :aria-label="`${action.label} ${row[mod.columns[0].key]}`" :title="action.label" @click="action.to ? navigateTo(action.to(row)) : run(() => resource.update(row.id, action.changes), `Marked as ${action.changes.status.toLowerCase()}.`)"><UiIcon :name="action.icon" /></button>
+          <button v-for="action in (mod.actions || []).filter(a => a.when(row))" :key="action.label" type="button" class="icon-btn" :aria-label="`${action.label} ${row[mod.columns[0].key]}`" :title="action.label" @click="action.to ? navigateTo(action.to(row)) : action.step ? run(() => moveSection(row.id, action.step), 'Moved.') : run(() => resource.update(row.id, action.changes), `Marked as ${action.changes.status.toLowerCase()}.`)"><UiIcon :name="action.icon" /></button>
           <button v-if="canToggle" type="button" class="icon-btn" :aria-label="`${row.published ? 'Unpublish' : 'Publish'} ${row[mod.columns[0].key]}`" :title="row.published ? 'Unpublish' : 'Publish'" data-test="toggle" @click="togglePublish(row)"><UiIcon :name="row.published ? 'EyeOff' : 'Eye'" /></button>
           <button type="button" class="icon-btn" :aria-label="`${mod.editLabel || 'Edit'} ${row[mod.columns[0].key]}`" :title="mod.editLabel || 'Edit'" data-test="edit" @click="openForm(row)"><UiIcon :name="mod.editIcon || 'Pencil'" /></button>
           <button type="button" class="icon-btn hover:!bg-blush-100 hover:!text-blush-600" :aria-label="`Delete ${row[mod.columns[0].key]}`" title="Delete" data-test="delete" @click="remove(row)"><UiIcon name="Trash2" /></button>
@@ -149,7 +153,7 @@ async function remove(row) {
       <template #footer><UiButton variant="ghost" @click="viewing = null">Close</UiButton><UiButton :icon="mod.editIcon || 'Pencil'" @click="openForm(lastViewed)">{{ mod.editLabel || 'Edit' }}</UiButton></template>
     </UiModal>
 
-    <UiModal :open="!!handover" title="Give this to the parent" @close="handover = null">
+    <UiModal :open="!!handover" :title="`Give this to ${handover?.name || ''}`" @close="handover = null">
       <p class="text-lg">{{ handover?.name }} can sign in with these details.</p>
       <pre class="mt-4 whitespace-pre-wrap break-words rounded-3xl bg-sun-100 p-5 font-sans text-lg font-semibold text-navy-900" data-test="handover">{{ handoverText }}</pre>
       <p class="mt-3">The password is not shown again. You can set a new one at any time.</p>

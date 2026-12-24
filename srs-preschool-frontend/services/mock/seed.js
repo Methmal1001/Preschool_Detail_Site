@@ -248,11 +248,24 @@ export function buildSeed(now = Date.now()) {
   }
   const taskProgress = active.slice(1, 9).map((s, i) => ({ id: i + 1, taskId: i % 2 ? 1 : 5, studentId: s.id, createdAt: stamp(0, 3) }))
 
+  // ---- Home page sections. The ready-made ones (builtin) can be renamed, moved and hidden, but not deleted.
+  const ready = [
+    ['classes', 'Two happy classes', '8.30 to 11.30 every weekday morning, in Sinhala, with English practice every day.'], ['calendar', 'School calendar', 'Holidays, special events and news from the teachers.'],
+    ['workbench', 'A workbench for little hands', 'Our teachers put new things on the bench every day. Children learn, practise English and play, at preschool or at home.'], ['day', 'A day at SRS', 'Pick a time to see what your child might be doing.'],
+    ['gallery', 'Little moments, big smiles', ''], ['teachers', 'Meet the people your child will love', 'Qualified, patient and very good at finding lost shoes.'], ['apply', 'Come and see a morning at SRS', ''], ['find', 'Find us', '']
+  ].map(([builtin, title, text]) => ({ builtin, title, text, kind: 'Ready-made', showOn: 'Main home page' }))
+  const blankSection = { builtin: '', classId: 0, items: [], image: '', categoryId: 0, playType: 'All types', videoUrl: '', color: 'sky', buttonPage: 'none', buttonLabel: '', buttonUrl: '', published: true }
+  const sections = [
+    ...ready,
+    { title: 'Try this at home', text: 'Three small ideas for this week.', kind: 'Cards', showOn: 'Parents’ home', color: 'mint', items: ['Count the spoons | Set the table together and count aloud | 🥄', 'Name five colours | Look out of the window and say them in English | 🌈', 'Read one story | Let your child turn the pages | 📖'] },
+    { title: 'Our little garden', text: 'The children planted beans and water them every morning. Come and see how tall they are.', kind: 'Picture and text', showOn: 'Both', color: 'sun', image: '/images/sprout-pots', published: false }
+  ].map((s, i) => ({ ...blankSection, ...s, id: i + 1, order: i + 1, createdAt: stamp(-20 + i) }))
+
   // Demo sign-ins only. Real accounts and hashed passwords live in the database from Phase 2.
   const accounts = [
     ['Ruwani Perera', 'parent@srs.example', 'Parent', 'Parent@123', 1], ['Kasun Jayasuriya', 'newparent@srs.example', 'Parent', 'Parent@123', 19], ['School Admin', 'admin@srs.example', 'Super Admin', 'Admin@123', null],
     ['Dilani Fernando', 'teacher@srs.example', 'Teacher', 'Teacher@123', null], ['Office Admissions', 'admissions@srs.example', 'Admissions Officer', 'Admin@123', null], ['Website Editor', 'editor@srs.example', 'Content Editor', 'Admin@123', null]
   ].map((a, i) => ({ id: i + 1, name: a[0], email: a[1], role: a[2], password: a[3], parentId: a[4], status: 'Active', createdAt: stamp(-320 + i) }))
 
-  return { settings, content, programs, classes, activities, events, announcements, staff, galleryCategories, gallery, testimonials, parents, students, admissions, messages, notifications, updates, accounts, wordSets, playActivities, tasks, calendar, attendance, investments, taskProgress }
+  return { settings, content, programs, classes, activities, events, announcements, staff, galleryCategories, gallery, testimonials, parents, students, admissions, messages, notifications, updates, sections, accounts, wordSets, playActivities, tasks, calendar, attendance, investments, taskProgress }
 }
