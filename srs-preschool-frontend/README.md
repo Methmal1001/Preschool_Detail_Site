@@ -65,5 +65,6 @@ Current photos are stock samples; see `public/images/CREDITS.md`.
 ## Tests
 
 Build and start the site, then in another terminal run `npm run test:e2e` (needs Google Chrome; set `CHROME_PATH` if it is not in the default folder).
+Against `npm run dev`, set `JOBS=2`, because development mode is slower.
 It checks every page at 320, 375, 425, 768, 1024, 1280, 1440 and 1920 px, plus forms, sign-in, roles, admissions, admin and teacher tasks, the workbench games, the theme and the splash screen.
 Run one part with `node tests/e2e.mjs layout`, `flows`, or a flow name such as `teacher`.

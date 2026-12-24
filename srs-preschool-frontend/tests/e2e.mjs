@@ -1,7 +1,7 @@
 /**
  * End-to-end checks in a real browser.
  * Start the built site first (npm run build, then npm run preview), then: npm run test:e2e
- * Options: BASE_URL, CHROME_PATH; pass "layout", "flows" or the name of one flow (such as "teacher") to run a part.
+ * Options: BASE_URL, CHROME_PATH, JOBS (flows at once; use 2 against npm run dev); pass "layout", "flows" or the name of one flow (such as "teacher") to run a part.
  */
 import puppeteer from 'puppeteer-core'
 import { mkdtemp, writeFile } from 'node:fs/promises'
@@ -37,7 +37,7 @@ async function newPage(context, tag) {
   page.on('request', request => request.url().startsWith(BASE) || /^(data|blob):/.test(request.url()) ? request.continue() : request.abort('blockedbyclient').catch(() => {}))
   return page
 }
-const ready = page => page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__ && document.querySelector('h1'))
+const ready = page => page.waitForFunction(() => document.querySelector('#__nuxt')?.__vue_app__ && document.querySelector('h1') && window.useNuxtApp?.().isHydrating === false)
 const open = async (page, url) => { await page.goto(BASE + url, { waitUntil: 'load' }); await ready(page); await new Promise(r => setTimeout(r, 250)) }
 const text = page => page.evaluate(() => document.body.innerText)
 const waitText = (page, value) => page.waitForFunction(v => document.body.innerText.includes(v), {}, value)
@@ -133,7 +133,7 @@ const flows = {
     await click(page, '[data-test=gallery] button'); await page.waitForFunction(() => document.querySelector('video')?.readyState >= 2); check(true, 'video plays')
     await open(page, '/programs'); check(await page.$$eval('[data-test=programs] li', e => e.length) === 2, 'two classes')
     await open(page, '/activities'); await click(page, '[data-test=activities] a'); await page.waitForSelector('[role=dialog]'); check(page.url().includes('open='), 'activity dialog')
-    await open(page, '/'); await page.evaluate(() => document.querySelector('.reveal').scrollIntoView({ behavior: 'instant', block: 'center' })); await page.waitForFunction(() => getComputedStyle(document.querySelector('.reveal-in')).opacity === '1'); check(true, 'sections appear on scroll')
+    await open(page, '/'); await page.evaluate(() => document.querySelector('.reveal').scrollIntoView({ behavior: 'instant', block: 'center' })); await page.waitForFunction(() => { const el = document.querySelector('.reveal-in'); return !!el && getComputedStyle(el).opacity === '1' }); check(true, 'sections appear on scroll')
     await page.$eval('#day-tab-3', e => e.click()); await page.waitForFunction(() => document.querySelector('#day-tab-3').getAttribute('aria-selected') === 'true'); check(true, 'day timeline')
     await page.setViewport({ width: 375, height: 800 }); await open(page, '/'); await click(page, 'button[aria-label="Open menu"]'); await page.waitForSelector('[role=dialog] nav')
     await page.evaluate(() => [...document.querySelectorAll('[role=dialog] a')].find(a => a.innerText.includes('Our Classes')).click())
@@ -283,7 +283,11 @@ const flows = {
 
 const jobs = []
 if (!only || only === 'layout') jobs.push(layout(PUBLIC, null, 3), layout(PORTAL, 'parent', 2), layout(ADMIN, 'admin', 3))
-if (only !== 'layout') jobs.push(...Object.entries(flows).filter(([name]) => !flows[only] || name === only).map(([name, run]) => flow(name, run)))
+if (only !== 'layout') {
+  const queue = Object.entries(flows).filter(([name]) => !flows[only] || name === only)
+  const workers = Number(process.env.JOBS) || queue.length
+  jobs.push(...Array.from({ length: workers }, async () => { while (queue.length) await flow(...queue.shift()) }))
+}
 await Promise.all(jobs)
 await browser.close()
 console.log(`${passed} checks passed, ${failures.length} failed`)
