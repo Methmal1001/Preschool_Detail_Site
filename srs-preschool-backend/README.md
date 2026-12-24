@@ -14,6 +14,7 @@ npm run dev                                            # starts the API and the 
 ```
 
 Only the API: `dotnet run --project srs-preschool-backend/Srs.Preschool.Api`, then open http://localhost:5080/swagger.
+Start it only once. When it already runs (for example through `npm run dev`), a second start fails with “file is locked by Srs.Preschool.Api” or “address already in use”: stop the first one, or just use it.
 The demo logins are listed in `Scripts/03_seed_sample_data.sql`. Change them before real families use the website.
 
 ## Database scripts (`Scripts/`)
