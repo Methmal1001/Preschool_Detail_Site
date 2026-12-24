@@ -26,10 +26,11 @@ The demo logins are listed in `Scripts/03_seed_sample_data.sql`. Change them bef
 | `03_seed_sample_data.sql` | Sample content, families and logins. Dates follow the day it runs |
 | `04_class_teachers.sql` | Several teachers per class |
 | `05_who_changed_it.sql` | The name of the person who made each change, on every table |
+| `06_top_bar.sql` | Settings for the bar at the top of the website |
 | `setup.ps1` | Runs the scripts in order. `-Update` runs only 04 and later on an existing database and keeps its data. `-Server` and `-Database` choose another place |
 
 You can also run the SQL files in SQL Server Management Studio, in order. They stop when the tables or data already exist.
-The scripts are the source of the database; there are no EF migrations. When a model changes, add a numbered script (`06_…`) that is safe to run twice, then run `setup.ps1 -Update`.
+The scripts are the source of the database; there are no EF migrations. When a model changes, add a numbered script (`07_…`) that is safe to run twice, then run `setup.ps1 -Update`.
 
 ## Nothing is deleted
 

@@ -26,9 +26,12 @@ public class SiteController(SiteValues site) : ControllerBase
         User.Require();
         return site.Write(SiteValue.Settings, changes, (name, value) => name switch
         {
-            "schoolName" or "phone" or "email" or "address" when value.Length == 0 => "Please fill this in.",
+            "schoolName" or "phone" or "email" or "address" or "intake" when value.Length == 0 => "Please fill this in.",
             "email" when !Forms.Email().IsMatch(value) => "Enter an email like name@example.com.",
             "facebook" or "instagram" or "youtube" when value.Length > 0 && !(Uri.TryCreate(value, UriKind.Absolute, out var link) && link.Scheme is "http" or "https") => "Enter a full link that starts with https://.",
+            "barText" when value.Length > 200 => "Use at most 200 characters.",
+            "barLabel" when value.Length > 40 => "Use at most 40 characters.",
+            "barPage" when value != "none" && !(value.StartsWith('/') && value.All(c => char.IsAsciiLetterLower(c) || c is '/' or '-') && !value.StartsWith("//")) => "Choose a page from the list.",
             "retentionMonths" when int.Parse(value) < 1 => "Enter 1 or more.",
             _ => null
         });

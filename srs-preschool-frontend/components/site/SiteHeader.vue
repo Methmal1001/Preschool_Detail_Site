@@ -13,13 +13,15 @@ const links = [
 ]
 const isCurrent = to => to === '/' ? route.path === '/' : route.path.startsWith(to)
 const account = computed(() => session.value ? { label: 'My home', icon: 'House', to: homeFor(session.value.role) } : { label: 'Sign in', icon: 'User', to: '/login' })
+// A bar that asks people to apply hides itself while applications are switched off.
+const bar = computed(() => settings.value.barShow && settings.value.barText && (settings.value.admissionsOpen || settings.value.barPage !== '/admissions/apply'))
 </script>
 
 <template>
-  <div v-if="settings.admissionsOpen" class="scope-light bg-navy-900 !text-white">
+  <div v-if="bar" class="scope-light bg-navy-900 !text-white" data-test="top-bar">
     <p class="wrap flex min-h-11 flex-wrap items-center justify-center gap-x-3 py-2 text-center text-sm">
-      <span>Admissions are open for {{ settings.intake }}.</span>
-      <NuxtLink to="/admissions/apply" class="font-semibold text-sun-300 underline underline-offset-4">Apply now</NuxtLink>
+      <span class="min-w-0 break-words">{{ settings.barText }}</span>
+      <NuxtLink v-if="settings.barPage !== 'none'" :to="settings.barPage" class="font-semibold text-sun-300 underline underline-offset-4">{{ settings.barLabel || SECTION_PAGES.find(p => p.value === settings.barPage)?.label }}</NuxtLink>
     </p>
   </div>
   <header class="sticky top-0 z-50 border-b border-navy-900/[.06] bg-white/95 backdrop-blur">

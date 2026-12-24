@@ -2,6 +2,7 @@
 /** Shows one section made in the dashboard. `inside` is the compact form for the parents' home. */
 const props = defineProps({ section: { type: Object, required: true }, inside: Boolean })
 const { session } = useAuth()
+const { settings } = useSite()
 const gate = ref(false)
 const photo = ref(-1)
 const cards = computed(() => splitLines(props.section.items).map(([title, text = '', picture = '']) => ({ title, text, picture })))
@@ -10,6 +11,7 @@ const youtube = computed(() => props.section.videoUrl?.match(/(?:youtu\.be\/|v=|
 const button = computed(() => {
   const { buttonPage, buttonUrl, buttonLabel } = props.section
   if (!buttonPage || buttonPage === 'none') return null
+  if (buttonPage === '/admissions/apply' && !settings.value.admissionsOpen) return null
   const label = buttonLabel || SECTION_PAGES.find(p => p.value === buttonPage)?.label || 'Open'
   if (buttonPage === 'other') return /^https?:\/\//.test(buttonUrl) ? { label, href: buttonUrl } : null
   return { label, to: buttonPage }
