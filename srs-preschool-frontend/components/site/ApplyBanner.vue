@@ -7,7 +7,7 @@ const { settings } = useSite()
     <div class="scope-light relative grid overflow-hidden rounded-5xl bg-sun-300 lg:grid-cols-[1.2fr_1fr]">
       <div class="relative p-8 sm:p-12 lg:p-16">
         <h2 class="h-section">Come and see a morning at SRS</h2>
-        <p class="mt-4 max-w-lg text-lg text-navy-900">{{ settings.admissionsOpen ? `We are welcoming applications for ${settings.intake}. Visit us first. The teacher then gives you a login to add your child.` : 'Applications are closed right now. You are welcome to visit and ask about the next intake.' }}</p>
+        <p class="mt-4 max-w-lg text-lg text-navy-900">{{ settings.admissionsOpen ? `We are welcoming applications for ${settings.intake}. Visit us first. The teacher then adds your child and gives you a login.` : 'Applications are closed right now. You are welcome to visit and ask about the next intake.' }}</p>
         <div class="mt-8 flex flex-wrap gap-3">
           <UiButton to="/admissions" size="lg" icon-end="ArrowRight">How to join</UiButton>
           <UiButton to="/contact" size="lg" variant="white">Book a visit</UiButton>

@@ -11,7 +11,7 @@ const chart = computed(() => records.value.slice(0, 6).reverse().map(row => ({ l
 <template>
   <div>
     <DashTitle title="Weekly investment" text="Entered by the teacher each week, in rupees." />
-    <UiEmpty v-if="!children.length" icon="Baby" title="No children linked yet" />
+    <NoChildYet v-if="!children.length" />
     <template v-else>
       <ChildTabs v-model="childId" :items="children" />
       <div class="scope-light mb-6 flex flex-wrap items-center gap-5 rounded-5xl bg-sun-300 p-6 text-navy-900 sm:p-8"><span class="bob grid h-20 w-20 place-items-center rounded-3xl bg-white"><UiIcon name="PiggyBank" :size="42" /></span><p class="text-lg"><span class="block font-display text-4xl font-extrabold sm:text-5xl" data-test="total">{{ formatMoney(total) }}</span>invested so far</p></div>

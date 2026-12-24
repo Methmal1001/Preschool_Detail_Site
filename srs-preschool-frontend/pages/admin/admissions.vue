@@ -51,7 +51,7 @@ const sections = computed(() => {
 
 <template>
   <div>
-    <DashTitle title="Admissions" text="Open an application to read it in full or change its status." />
+    <DashTitle title="Admissions" text="Open an application to read it in full or change its status."><UiButton to="/admissions/apply" icon="Plus" data-test="add">New application</UiButton></DashTitle>
     <section class="panel">
       <AdminToolbar v-model:search="search" :filters="toolbar" :values="filters" :filtered="table.filtered.value" label="Applications" @clear="table.clear" />
       <div v-if="!result.total && !loading" class="p-5 pt-0"><UiEmpty icon="ClipboardList" title="No applications found" text="Try a different search or clear the filters." /></div>

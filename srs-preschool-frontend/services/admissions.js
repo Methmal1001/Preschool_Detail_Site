@@ -10,12 +10,14 @@ function newReference() {
 }
 
 export const admissionsApi = {
-  submit(form, session) {
+  /** Filled in by staff. It is linked to the parent's login when one with the same email exists. */
+  async submit(form) {
     const { consentTerms, consentAccurate, ...data } = form
+    const parent = await store.find('parents', item => item.email.toLowerCase() === data.email.trim().toLowerCase())
     return resources.admissions.create({
       ...data,
       reference: newReference(),
-      parentId: session?.parentId ?? null,
+      parentId: parent?.id ?? null,
       status: 'Pending',
       adminNote: '',
       studentId: null,

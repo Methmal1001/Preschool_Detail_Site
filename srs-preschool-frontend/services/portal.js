@@ -2,9 +2,6 @@
 import { store, ApiError } from './mock/store.js'
 import { resources } from './resources.js'
 import { publicApi } from './public.js'
-import { schoolToday } from '../utils/schoolTime.js'
-
-const childFields = ({ name, dateOfBirth, gender, classId, emergencyContact, medicalNotes }) => ({ name, dateOfBirth, gender, classId: Number(classId), emergencyContact, medicalNotes })
 
 export const createPortalApi = (session) => {
   const parentId = session.parentId
@@ -21,6 +18,7 @@ export const createPortalApi = (session) => {
       await resources.accounts.update(session.id, { name })
       return saved
     },
+    /** The children that staff linked to this parent. Parents can read these details but never change them. */
     async children() {
       const [students, classes, staff] = await Promise.all([
         resources.students.list({ pageSize: 20, filters: { parentId } }), resources.classes.list({ pageSize: 50 }), resources.staff.list({ pageSize: 50 })
@@ -29,12 +27,6 @@ export const createPortalApi = (session) => {
         const cls = classes.items.find(c => c.id === Number(child.classId))
         return { ...child, className: cls?.name || 'Not assigned yet', schedule: cls?.schedule || '', room: cls?.room || '', teacher: staff.items.find(s => s.id === Number(cls?.teacherId))?.name || 'To be confirmed' }
       })
-    },
-    /** A parent adds their own children after signing in. The teacher sees them straight away. */
-    addChild: data => resources.students.create({ ...childFields(data), parentId, enrolledOn: schoolToday(), status: 'Active', addedByParent: true }),
-    async updateChild(id, data) {
-      await ownChild(id)
-      return resources.students.update(id, childFields(data))
     },
     /** Everything for the home calendar: announcements, events, class dates and daily updates. */
     async calendar(from, to) {

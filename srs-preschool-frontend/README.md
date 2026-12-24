@@ -8,7 +8,7 @@ Nuxt 4, Vue 3, Tailwind CSS, JavaScript. **Phase 1**: every screen works with sa
 - **Children's workbench** (`/workbench`, signed-in users only): daily tasks with stars, English word cards and three word games, colouring, drawing, tracing, counting, stories and videos.
 - **Teacher workbench** (`/admin`): attendance, daily tasks, daily updates, calendar, special events and weekly investment, plus everything shown on the children's workbench.
 - **Parent home** (`/portal`): a calendar with the teachers' announcements, events and daily updates, plus each child's attendance, tasks and weekly investment. There is no online payment; money is handed over at the preschool.
-- **Parent logins**: made by a teacher or admin (Parent logins → Add). On first sign-in the parent adds their child or children; there is no public registration.
+- **Parent logins**: made by a teacher or admin (Parent logins → Add). The same staff add each child and link it to the parent. After signing in, the parent sees only their own children and cannot change those details. There is no public registration.
 - **Theme**: light from 6.30 am to 5.00 pm on the device clock, dark otherwise. The sun/moon button overrides it.
 - **Splash screen**: on every full page load (`server/plugins/splash.js`, removed by `plugins/splash.client.js`).
 
@@ -31,7 +31,7 @@ Set `NUXT_PUBLIC_SITE_URL` to the real address so canonical links and the sitema
 | Role | Email | Password |
 |---|---|---|
 | Parent | parent@srs.example | Parent@123 |
-| New parent (no children yet) | newparent@srs.example | Parent@123 |
+| New parent (child not added yet) | newparent@srs.example | Parent@123 |
 | Super Admin | admin@srs.example | Admin@123 |
 | Teacher | teacher@srs.example | Teacher@123 |
 | Admissions Officer | admissions@srs.example | Admin@123 |
@@ -69,5 +69,5 @@ Current photos are stock samples; see `public/images/CREDITS.md`.
 
 Build and start the site, then in another terminal run `npm run test:e2e` (needs Google Chrome; set `CHROME_PATH` if it is not in the default folder).
 Against `npm run dev`, set `JOBS=2`, because development mode is slower.
-It checks every page at 320, 360, 390, 425, 768, 1024, 1280, 1440 and 1920 px, plus forms, sign-in, roles, parent logins, adding children, phone navigation, admissions, admin and teacher tasks, the workbench games, the theme and the splash screen.
+It checks every page at 320, 360, 390, 425, 768, 1024, 1280, 1440 and 1920 px, plus forms, sign-in, roles, parent logins, linking children, phone navigation, admissions, admin and teacher tasks, the workbench games, the theme and the splash screen.
 Run one part with `node tests/e2e.mjs layout`, `flows`, or a flow name such as `teacher`.

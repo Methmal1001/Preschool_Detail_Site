@@ -13,7 +13,7 @@ export function useAuth() {
   const login = async (email, password) => { session.value = await authApi.login(email, password) }
   const logout = async () => {
     session.value = null
-    await navigateTo('/login')
+    await navigateTo('/')
   }
   return { session, isParent, isAdmin, login, logout }
 }

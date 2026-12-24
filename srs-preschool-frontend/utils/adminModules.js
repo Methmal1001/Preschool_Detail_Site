@@ -23,6 +23,9 @@ const classField = { key: 'classId', label: 'Class', type: 'select', from: 'clas
 const image = (label = 'Image') => ({ key: 'image', label, type: 'image', rules: required('Choose an image.'), wide: true })
 const text = (key, label, extra = {}) => ({ key, label, type: 'text', rules: required(), ...extra })
 
+/** Opens the child form with this parent already chosen. */
+export const addChildLink = parent => ({ path: '/admin/students', query: { new: 1, parent: parent.id } })
+
 export const ADMIN_MODULES = {
   dashboard: { label: 'Home', icon: 'House', roles: [TEACHER, ADMISSIONS, EDITOR] },
   announcements: {
@@ -83,7 +86,8 @@ export const ADMIN_MODULES = {
   },
   parents: {
     label: 'Parent logins', singular: 'parent login', icon: 'Users', group: 'Families', roles: [ADMISSIONS, TEACHER],
-    columns: [{ key: 'name', label: 'Name', sort: true, primary: true }, { key: 'email', label: 'Email' }, { key: 'phone', label: 'Phone' }, { key: 'photoConsent', label: 'Photo consent', type: 'yesno' }, { key: 'status', label: 'Status', type: 'badge' }],
+    actions: [{ label: 'Add a child for', icon: 'Baby', when: () => true, to: addChildLink }],
+    columns: [{ key: 'name', label: 'Name', sort: true, primary: true }, { key: 'email', label: 'Email' }, { key: 'phone', label: 'Phone' }, { key: 'id', label: 'Children', type: 'ref', empty: 'Not added yet' }, { key: 'status', label: 'Status', type: 'badge' }],
     filters: [{ key: 'status', label: 'Status', options: ['Active', 'Inactive'] }, { key: 'photoConsent', label: 'Photo consent', options: [{ value: 'true', label: 'Given' }, { value: 'false', label: 'Not given' }] }],
     fields: [text('name', 'Full name'), { key: 'relationship', label: 'Relationship', type: 'select', options: ['Mother', 'Father', 'Guardian', 'Grandparent', 'Other'], default: 'Mother' }, { key: 'email', label: 'Email, used to sign in', type: 'email', rules: [required(), email()], createOnly: true }, { key: 'phone', label: 'Phone', type: 'tel', rules: [required(), phone()] }, { key: 'password', label: 'Password for the parent', type: 'text', wide: true, hint: 'At least 8 characters with a letter and a number. When editing, leave it empty to keep the current password.', rules: value => value ? strongPassword()(value) : '' }, { key: 'address', label: 'Address', type: 'text', wide: true }, { key: 'status', label: 'Status', type: 'select', options: ['Active', 'Inactive'], default: 'Active' }, { key: 'photoConsent', label: 'Has agreed to photos being published', type: 'checkbox', default: false, wide: true }]
   },

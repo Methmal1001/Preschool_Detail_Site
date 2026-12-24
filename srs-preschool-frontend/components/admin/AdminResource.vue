@@ -17,6 +17,11 @@ const { search, filters, page, result, loading, failure } = table
 const LOOKUP_SOURCE = { classId: 'classes', parentId: 'parents', programId: 'programs', teacherId: 'staff', categoryId: 'galleryCategories' }
 const listAll = async key => (await resources[key].list({ pageSize: 1000, sort: 'id' })).items
 const lookupOf = async (key) => {
+  // In the parents table: each parent's children.
+  if (key === 'id') {
+    const students = await listAll('students')
+    return [...new Set(students.map(s => Number(s.parentId)))].map(id => ({ value: id, label: students.filter(s => Number(s.parentId) === id).map(s => s.name).join(', ') }))
+  }
   if (key !== 'link') return (await listAll(LOOKUP_SOURCE[key])).map(item => ({ value: item.id, label: item.name || item.title }))
   const [words, play] = await Promise.all([listAll('wordSets'), listAll('playActivities')])
   return [...words.map(w => ({ value: `word-${w.id}`, label: `Words: ${w.title}` })), ...play.map(p => ({ value: `play-${p.id}`, label: `${p.type}: ${p.title}` }))]
@@ -27,7 +32,7 @@ const loadLookups = async () => {
   const lists = await Promise.all(lookupKeys.map(lookupOf))
   lookups.value = Object.fromEntries(lookupKeys.map((key, i) => [key, lists[i]]))
 }
-onMounted(async () => { await loadLookups(); if (route.query.new) openForm() })
+onMounted(async () => { await loadLookups(); if (route.query.new) openForm(null, route.query.parent ? { parentId: Number(route.query.parent), enrolledOn: schoolToday() } : {}) })
 const toolbarFilters = computed(() => mod.filters.map(f => f.from ? { ...f, options: lookups.value[f.key] || [] } : f))
 
 // Create and edit
@@ -63,7 +68,7 @@ const save = () => {
     if (parents) {
       const { password } = data
       const saved = editing.value ? await authApi.updateParent(editing.value.id, data) : await authApi.createParent(data)
-      if (password) handover.value = { name: saved.name, email: saved.email, password }
+      if (password) handover.value = { name: saved.name, email: saved.email, password, id: saved.id, isNew: !editing.value }
     } else if (editing.value) await resource.update(editing.value.id, data)
     else if (props.moduleKey === 'accounts') await authApi.createAdmin(data)
     else await resource.create(data)
@@ -127,7 +132,7 @@ async function remove(row) {
       <div v-else-if="!result.total && !loading" class="p-5 pt-0"><UiEmpty :icon="mod.icon" :title="table.filtered.value ? 'No matches' : `No ${mod.label.toLowerCase()} yet`" :text="table.filtered.value ? 'Try a different search or clear the filters.' : ''" /></div>
       <AdminTable v-else :rows="result.items" :columns="mod.columns" :lookups="lookups" :aria-sort="table.ariaSort" :loading="loading" :label="mod.label" @sort="table.toggleSort" @open="view">
         <template #actions="{ row }">
-          <button v-for="action in (mod.actions || []).filter(a => a.when(row))" :key="action.label" type="button" class="icon-btn" :aria-label="`${action.label} ${row[mod.columns[0].key]}`" :title="action.label" @click="run(() => resource.update(row.id, action.changes), `Marked as ${action.changes.status.toLowerCase()}.`)"><UiIcon :name="action.icon" /></button>
+          <button v-for="action in (mod.actions || []).filter(a => a.when(row))" :key="action.label" type="button" class="icon-btn" :aria-label="`${action.label} ${row[mod.columns[0].key]}`" :title="action.label" @click="action.to ? navigateTo(action.to(row)) : run(() => resource.update(row.id, action.changes), `Marked as ${action.changes.status.toLowerCase()}.`)"><UiIcon :name="action.icon" /></button>
           <button v-if="canToggle" type="button" class="icon-btn" :aria-label="`${row.published ? 'Unpublish' : 'Publish'} ${row[mod.columns[0].key]}`" :title="row.published ? 'Unpublish' : 'Publish'" data-test="toggle" @click="togglePublish(row)"><UiIcon :name="row.published ? 'EyeOff' : 'Eye'" /></button>
           <button type="button" class="icon-btn" :aria-label="`${mod.editLabel || 'Edit'} ${row[mod.columns[0].key]}`" :title="mod.editLabel || 'Edit'" data-test="edit" @click="openForm(row)"><UiIcon :name="mod.editIcon || 'Pencil'" /></button>
           <button type="button" class="icon-btn hover:!bg-blush-100 hover:!text-blush-600" :aria-label="`Delete ${row[mod.columns[0].key]}`" title="Delete" data-test="delete" @click="remove(row)"><UiIcon name="Trash2" /></button>
@@ -145,10 +150,11 @@ async function remove(row) {
     </UiModal>
 
     <UiModal :open="!!handover" title="Give this to the parent" @close="handover = null">
-      <p class="text-lg">{{ handover?.name }} can now sign in and add their children.</p>
+      <p class="text-lg">{{ handover?.name }} can sign in with these details.</p>
       <pre class="mt-4 whitespace-pre-wrap break-words rounded-3xl bg-sun-100 p-5 font-sans text-lg font-semibold text-navy-900" data-test="handover">{{ handoverText }}</pre>
       <p class="mt-3">The password is not shown again. You can set a new one at any time.</p>
-      <template #footer><UiButton variant="ghost" @click="handover = null">Done</UiButton><UiButton icon="FileText" @click="copyLogin">Copy</UiButton></template>
+      <p v-if="handover?.isNew" class="mt-3 font-semibold text-navy-900">Next, add their child, so the parent sees the child’s details after signing in.</p>
+      <template #footer><UiButton variant="ghost" @click="handover = null">Done</UiButton><UiButton :variant="handover?.isNew ? 'outline' : 'primary'" icon="FileText" @click="copyLogin">Copy</UiButton><UiButton v-if="handover?.isNew" :to="addChildLink(handover)" variant="sun" icon="Baby" data-test="add-child">Add their child</UiButton></template>
     </UiModal>
 
     <UiModal :open="formOpen" :title="editing ? `${mod.editLabel || 'Edit'} ${mod.editLabel ? 'to' : ''} ${mod.singular}` : `Add ${mod.singular}`" wide @close="formOpen = false">

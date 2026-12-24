@@ -11,7 +11,7 @@ const count = status => recent.value.filter(r => r.status === status).length
 <template>
   <div>
     <DashTitle title="Attendance" text="Marked by the teacher each morning." />
-    <UiEmpty v-if="!children.length" icon="Baby" title="No children linked yet" />
+    <NoChildYet v-if="!children.length" />
     <template v-else>
       <ChildTabs v-model="childId" :items="children" />
       <ul class="mb-6 grid grid-cols-3 gap-3 sm:gap-4"><li v-for="[status, tone] in [['Present', 'mint'], ['Late', 'sun'], ['Absent', 'blush']]" :key="status" class="rounded-4xl p-4 sm:p-6" :class="themeOf(tone).mid"><span class="block font-display text-4xl font-extrabold text-navy-900">{{ count(status) }}</span><span class="font-semibold">{{ status }}</span></li></ul>
