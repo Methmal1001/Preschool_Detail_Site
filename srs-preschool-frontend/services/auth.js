@@ -1,0 +1,36 @@
+/** Demo authentication for Phase 1. Phase 3 replaces it with JWT endpoints under /api/auth. */
+import { store, ApiError } from './mock/store.js'
+import { resources } from './resources.js'
+
+async function digest(text) {
+  if (!globalThis.crypto?.subtle) throw new ApiError('Creating an account needs a secure page. Open the site on https or localhost.', 400)
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+  return 'sha256:' + [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('')
+}
+const hash = (email, password) => digest(`${email.trim().toLowerCase()}|${password}`)
+const check = async (account, password) => account.password.startsWith('sha256:') ? account.password === await hash(account.email, password) : account.password === password
+const toSession = ({ id, name, email, role, parentId }) => ({ id, name, email, role, parentId })
+
+export const authApi = {
+  async login(email, password) {
+    const account = await store.credentials(email)
+    if (!account || !(await check(account, password))) throw new ApiError('That email and password do not match. Please try again.', 401)
+    if (account.status !== 'Active') throw new ApiError('This account is inactive. Please contact the school office.', 403)
+    return toSession(account)
+  },
+  async register({ name, email, phone, password }) {
+    if (await store.credentials(email)) throw new ApiError('An account with this email already exists. Sign in instead.', 409, { email: 'Already registered' })
+    const hashed = await hash(email, password)
+    const parent = await resources.parents.create({ name, email, phone, address: '', relationship: 'Guardian', photoConsent: false, status: 'Active' })
+    return toSession(await resources.accounts.create({ name, email, role: 'Parent', password: hashed, parentId: parent.id, status: 'Active' }))
+  },
+  async createAdmin({ password, ...data }) {
+    if (await store.credentials(data.email)) throw new ApiError('An account with this email already exists.', 409, { email: 'Already in use' })
+    return resources.accounts.create({ ...data, parentId: null, password: await hash(data.email, password) })
+  },
+  async changePassword(email, current, next) {
+    const account = await store.credentials(email)
+    if (!account || !(await check(account, current))) throw new ApiError('Your current password is not correct.', 400, { current: 'Not correct' })
+    await resources.accounts.update(account.id, { password: await hash(email, next) })
+  }
+}
