@@ -100,7 +100,7 @@ public class PortalController(AppDbContext db, SchoolPages pages) : ControllerBa
         return await db.Students.Where(s => s.ParentId == me).OrderByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id).Select(s => new
         {
             s.Id, s.Name, s.DateOfBirth, s.Gender, s.ClassId, s.ParentId, s.EnrolledOn, s.EmergencyContact, s.Status, s.MedicalNotes, s.CreatedAt,
-            className = s.Class!.Name, s.Class.Schedule, s.Class.Room, teacher = s.Class.Teacher!.Name
+            className = s.Class!.Name, s.Class.Schedule, s.Class.Room, teachers = s.Class.Teachers.OrderBy(t => t.Id).Select(t => t.Staff!.Name)
         }).ToListAsync();
     }
 

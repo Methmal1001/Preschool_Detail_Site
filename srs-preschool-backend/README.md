@@ -22,12 +22,14 @@ The demo logins are listed in `Scripts/03_seed_sample_data.sql`. Change them bef
 | File | Purpose |
 |---|---|
 | `01_create_database.sql` | The database `srs_DB` |
-| `02_create_tables.sql` | 28 tables with relations and indexes |
+| `02_create_tables.sql` | The first 28 tables with relations and indexes |
 | `03_seed_sample_data.sql` | Sample content, families and logins. Dates follow the day it runs |
-| `setup.ps1` | Runs the three scripts in order. `-Server` and `-Database` choose another place |
+| `04_class_teachers.sql` | Several teachers per class |
+| `05_who_changed_it.sql` | The name of the person who made each change, on every table |
+| `setup.ps1` | Runs the scripts in order. `-Update` runs only 04 and later on an existing database and keeps its data. `-Server` and `-Database` choose another place |
 
-You can also run the three SQL files in SQL Server Management Studio, in order. They stop when the tables or data already exist.
-The scripts are the source of the database; there are no EF migrations. When a model changes, add a numbered script (`04_…`) with the change.
+You can also run the SQL files in SQL Server Management Studio, in order. They stop when the tables or data already exist.
+The scripts are the source of the database; there are no EF migrations. When a model changes, add a numbered script (`06_…`) that is safe to run twice, then run `setup.ps1 -Update`.
 
 ## Nothing is deleted
 
@@ -36,6 +38,13 @@ The scripts are the source of the database; there are no EF migrations. When a m
 - Rows that belong to a deleted record, such as the attendance of a child, are switched off with it. A record that others still use cannot be deleted.
 - To bring a record back, set `isActiveStatus` to 1 in the database, also for the rows that belong to it.
 - **Privacy**: details of a deleted child, parent or application, and the files of an application, stay stored until someone removes them by hand.
+
+## Who made each change
+
+Every table has `CreatedBy`, `UpdatedBy` and `DeletedBy` with the name of the signed-in person, next to `CreatedAt`, `UpdatedAt` and `DeletedAt`.
+`AppDbContext` fills them in, so no controller can forget it. An application sent without a login is saved as “Website visitor”.
+Only the last change is kept, not the whole history. Staff see the names when they open a record; they are never sent to visitors or parents.
+A new table needs these columns too.
 
 ## Addresses
 

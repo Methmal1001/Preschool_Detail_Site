@@ -28,7 +28,15 @@ public class ClassesController(AppDbContext db, FileStore files) : CrudControlle
 {
     protected override string[] Writers => [Roles.Teacher, Roles.Admissions, Roles.Editor];
     protected override string[] SearchIn => ["Name", "Room"];
+    protected override IQueryable<ClassRoom> Rows => Db.Classes.Include(c => c.Teachers.OrderBy(t => t.Id));
     protected override IEnumerable<(IQueryable<BaseEntity>, string)> UsedBy(int id) => [(Db.Students.Where(s => s.ClassId == id), "students")];
+    protected override IEnumerable<IQueryable<BaseEntity>> BelongingTo(int id) => [Db.ClassTeachers.Where(t => t.ClassId == id)];
+    protected override async Task BeforeSave(ClassRoom room, JsonObject body, bool isNew)
+    {
+        var ids = room.TeacherIds;
+        if (await Db.Staff.CountAsync(s => ids.Contains(s.Id)) != ids.Count)
+            throw new ApiException("One of these teachers is no longer available.", 400, new() { ["teacherIds"] = "One of these teachers is no longer available." });
+    }
 }
 
 [Route("api/activities")]
@@ -61,7 +69,7 @@ public class AnnouncementsController(AppDbContext db, FileStore files) : CrudCon
 public class StaffController(AppDbContext db, FileStore files) : CrudController<StaffMember>(db, files)
 {
     protected override string[] SearchIn => ["Name", "Designation", "Qualification"];
-    protected override IEnumerable<(IQueryable<BaseEntity>, string)> UsedBy(int id) => [(Db.Classes.Where(c => c.TeacherId == id), "classes")];
+    protected override IEnumerable<(IQueryable<BaseEntity>, string)> UsedBy(int id) => [(Db.Classes.Where(c => c.Teachers.Any(t => t.StaffId == id)), "classes")];
 }
 
 [Route("api/gallery-categories")]

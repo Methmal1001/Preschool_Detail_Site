@@ -148,9 +148,9 @@ export const ADMIN_MODULES = {
   },
   classes: {
     label: 'Classes', singular: 'class', icon: 'School', group: 'Learning', roles: [TEACHER, ADMISSIONS, EDITOR], sort: 'name',
-    columns: [{ key: 'name', label: 'Class', primary: true, sort: true }, { key: 'programId', label: 'Program', type: 'ref' }, { key: 'teacherId', label: 'Teacher', type: 'ref' }, { key: 'capacity', label: 'Capacity', sort: true }, { key: 'published', label: 'Visibility', type: 'published' }],
+    columns: [{ key: 'name', label: 'Class', primary: true, sort: true }, { key: 'programId', label: 'Program', type: 'ref' }, { key: 'teacherIds', label: 'Teachers', type: 'ref' }, { key: 'capacity', label: 'Capacity', sort: true }, { key: 'published', label: 'Visibility', type: 'published' }],
     filters: [{ key: 'programId', label: 'Program', from: 'programs' }, publishFilter],
-    fields: [text('name', 'Class name'), { key: 'programId', label: 'Program', type: 'select', from: 'programs', rules: required() }, { key: 'teacherId', label: 'Lead teacher', type: 'select', from: 'staff', rules: required() }, { key: 'capacity', label: 'Capacity', type: 'number', default: 15, rules: value => value > 0 ? '' : 'Enter a number above 0.' }, text('room', 'Room'), text('schedule', 'Schedule', { placeholder: '8.30 – 11.30 am' }), published]
+    fields: [text('name', 'Class name'), { key: 'programId', label: 'Program', type: 'select', from: 'programs', rules: required() }, { key: 'teacherIds', label: 'Teachers', type: 'choices', from: 'staff', default: [], rules: required('Choose at least one teacher.'), wide: true, hint: 'Tick everyone who teaches this class.' }, { key: 'capacity', label: 'Capacity', type: 'number', default: 15, rules: value => value > 0 ? '' : 'Enter a number above 0.' }, text('room', 'Room'), text('schedule', 'Schedule', { placeholder: '8.30 – 11.30 am' }), published]
   },
   activities: {
     label: 'Activities', singular: 'activity', icon: 'Palette', group: 'Learning', roles: [TEACHER, EDITOR], sort: 'title',

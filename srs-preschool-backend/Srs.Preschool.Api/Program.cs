@@ -18,6 +18,7 @@ builder.WebHost.ConfigureKestrel(server => { server.Limits.MaxRequestBodySize = 
 services.AddDbContext<AppDbContext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
 services.AddSingleton(files);
 services.AddSingleton(new Logins(key, TimeProvider.System));
+services.AddScoped<CurrentUser>();
 services.AddScoped<SiteValues>();
 services.AddScoped<SchoolPages>();
 
@@ -40,7 +41,9 @@ services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(
         {
             var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
             var (id, stamp) = (context.Principal!.AccountId(), context.Principal!.FindFirst("stamp")?.Value);
-            if (!await db.Accounts.AnyAsync(a => a.Id == id && a.SecurityStamp == stamp && a.Status == "Active")) context.Fail("signed out");
+            var name = await db.Accounts.Where(a => a.Id == id && a.SecurityStamp == stamp && a.Status == "Active").Select(a => a.Name).FirstOrDefaultAsync();
+            if (name is null) context.Fail("signed out");
+            else context.HttpContext.RequestServices.GetRequiredService<CurrentUser>().Name = name;
         },
         OnChallenge = context =>
         {

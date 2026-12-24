@@ -2,14 +2,16 @@ using System.Linq.Expressions;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Srs.Preschool.Api.Models;
+using Srs.Preschool.Api.Services;
 
 namespace Srs.Preschool.Api.Data;
 
-public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+public class AppDbContext(DbContextOptions<AppDbContext> options, CurrentUser user) : DbContext(options)
 {
     public DbSet<SiteValue> SiteValues => Set<SiteValue>();
     public DbSet<ProgramPage> Programs => Set<ProgramPage>();
     public DbSet<ClassRoom> Classes => Set<ClassRoom>();
+    public DbSet<ClassTeacher> ClassTeachers => Set<ClassTeacher>();
     public DbSet<SchoolActivity> Activities => Set<SchoolActivity>();
     public DbSet<SpecialEvent> Events => Set<SpecialEvent>();
     public DbSet<Announcement> Announcements => Set<Announcement>();
@@ -67,6 +69,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         // A value only has to be unique among the active records, so a removed email or date can be used again.
         model.Entity<SiteValue>().HasIndex(v => new { v.GroupName, v.Name }).IsUnique().HasFilter(Active);
         model.Entity<ProgramPage>().HasIndex(p => p.Slug).IsUnique().HasFilter(Active);
+        model.Entity<ClassTeacher>().HasIndex(t => new { t.ClassId, t.StaffId }).IsUnique().HasFilter(Active);
         model.Entity<SpecialEvent>().HasIndex(e => e.Slug).IsUnique().HasFilter(Active);
         model.Entity<SpecialEvent>().HasIndex(e => e.Date);
         model.Entity<Announcement>().HasIndex(a => a.Date);
@@ -83,12 +86,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         model.Entity<InvestmentRecord>().HasIndex(i => new { i.Week, i.StudentId }).IsUnique().HasFilter(Active);
     }
 
+    /// <summary>Counting wrong passwords is not a change that a person made.</summary>
+    private static readonly string[] LoginCounters = [nameof(Account.FailedLogins), nameof(Account.LockedUntil)];
+
+    /// <summary>Writes who made each change, and when.</summary>
     public override Task<int> SaveChangesAsync(CancellationToken cancellation = default)
     {
-        foreach (var entry in ChangeTracker.Entries<BaseEntity>())
+        foreach (var entry in ChangeTracker.Entries<BaseEntity>().ToList())
         {
             if (entry.State == EntityState.Deleted) throw new InvalidOperationException("Records are never deleted. Set IsActiveStatus to false.");
-            if (entry.State == EntityState.Modified) entry.Entity.UpdatedAt = DateTime.UtcNow;
+            if (entry.State == EntityState.Added) entry.Entity.CreatedBy = user.Name;
+            if (entry.State != EntityState.Modified || entry.Properties.Where(p => p.IsModified).All(p => LoginCounters.Contains(p.Metadata.Name))) continue;
+            if (!entry.Entity.IsActiveStatus && entry.OriginalValues.GetValue<bool>(nameof(BaseEntity.IsActiveStatus))) (entry.Entity.DeletedBy, entry.Entity.DeletedAt) = (user.Name, DateTime.UtcNow);
+            else (entry.Entity.UpdatedBy, entry.Entity.UpdatedAt) = (user.Name, DateTime.UtcNow);
         }
         return base.SaveChangesAsync(cancellation);
     }

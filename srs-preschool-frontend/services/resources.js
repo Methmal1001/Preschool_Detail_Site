@@ -11,6 +11,8 @@ const PATHS = {
 const createResource = path => ({
   list: ({ filters, ...params } = {}) => http.get(path, { ...params, ...filters }),
   get: id => http.get(`${path}/${id}`),
+  /** Who added the record and who changed it last. */
+  changes: id => http.get(`${path}/${id}/changes`),
   create: data => http.post(path, data),
   /** Only the values you send are changed. */
   update: (id, data) => http.put(`${path}/${id}`, data),

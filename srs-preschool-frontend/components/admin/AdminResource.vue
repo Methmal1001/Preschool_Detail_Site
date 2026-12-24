@@ -15,7 +15,7 @@ const table = useAdminTable(resource, { sort: mod.sort, pageSize: mod.pageSize, 
 const { search, filters, page, result, loading, failure } = table
 
 // Names for related records, used by table cells, filters and select fields.
-const LOOKUP_SOURCE = { classId: 'classes', parentId: 'parents', programId: 'programs', teacherId: 'staff', categoryId: 'galleryCategories' }
+const LOOKUP_SOURCE = { classId: 'classes', parentId: 'parents', programId: 'programs', teacherIds: 'staff', categoryId: 'galleryCategories' }
 const listAll = async key => (await resources[key].list({ pageSize: 1000, sort: 'id' })).items
 const lookupOf = async (key) => {
   // In the parents table: each parent's children.
@@ -149,6 +149,7 @@ async function remove(row) {
       <template v-if="lastViewed">
         <AppImage v-if="lastViewed.image" :src="lastViewed.image" alt="" class="mb-6 aspect-[16/8] w-full rounded-3xl" />
         <dl class="grid gap-5 sm:grid-cols-2"><div v-for="item in detailRows" :key="item.key" :class="{ 'sm:col-span-2': ['textarea', 'list'].includes(item.type) || item.key === 'message' }"><dt class="text-sm text-navy-500">{{ item.label }}</dt><dd class="whitespace-pre-line break-words font-medium text-navy-900"><AdminCell v-if="['badge', 'published', 'yesno', 'stars', 'date', 'ref', 'capital'].includes(item.type)" :row="lastViewed" :column="item" :lookups="lookups" /><template v-else>{{ plain(lastViewed, item) || 'Not given' }}</template></dd></div></dl>
+        <ChangedBy :resource="mod.resource || moduleKey" :item="lastViewed" />
       </template>
       <template #footer><UiButton variant="ghost" @click="viewing = null">Close</UiButton><UiButton :icon="mod.editIcon || 'Pencil'" @click="openForm(lastViewed)">{{ mod.editLabel || 'Edit' }}</UiButton></template>
     </UiModal>

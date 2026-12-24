@@ -56,6 +56,15 @@ public abstract class CrudController<T>(AppDbContext db, FileStore files) : Cont
         return await Find(id);
     }
 
+    /// <summary>Who added this record and who changed it last.</summary>
+    [HttpGet("{id:int}/changes")]
+    public async Task<object> Changes(int id)
+    {
+        User.Require(Readers);
+        var record = await Find(id);
+        return new { record.CreatedBy, record.CreatedAt, record.UpdatedBy, record.UpdatedAt };
+    }
+
     [HttpPost]
     public virtual async Task<T> Create(JsonObject body)
     {
@@ -104,6 +113,8 @@ public abstract class CrudController<T>(AppDbContext db, FileStore files) : Cont
             property.SetValue(record, value);
         }
         if (isNew) db.Add(record);
+        // Saving counts as a change of this record, also when only a linked row (such as the teachers of a class) changed.
+        else db.Entry(record).Property(row => row.UpdatedAt).IsModified = true;
         await BeforeSave(record, body, isNew);
         await db.SaveChangesAsync();
     }

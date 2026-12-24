@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Srs.Preschool.Api.Common;
@@ -37,13 +38,33 @@ public class ClassRoom : BaseEntity
 {
     [Required, MaxLength(120)] public string Name { get; set; } = "";
     [Required, Range(1, int.MaxValue, ErrorMessage = "Choose a class page.")] public int ProgramId { get; set; }
-    [Required, Range(1, int.MaxValue, ErrorMessage = "Choose a teacher.")] public int TeacherId { get; set; }
+    /// <summary>The teachers of this class. Taking one away switches that link off; the row stays.</summary>
+    [NotMapped, MinLength(1, ErrorMessage = "Choose at least one teacher.")]
+    public List<int> TeacherIds
+    {
+        get => Teachers.Where(link => link.IsActiveStatus).Select(link => link.StaffId).ToList();
+        set
+        {
+            var wanted = (value ?? []).Distinct().ToList();
+            foreach (var link in Teachers.Where(link => link.IsActiveStatus && !wanted.Contains(link.StaffId))) link.IsActiveStatus = false;
+            foreach (var id in wanted.Except(TeacherIds).ToList()) Teachers.Add(new() { StaffId = id });
+        }
+    }
     [Range(1, 500, ErrorMessage = "Enter a number above 0.")] public int Capacity { get; set; } = 15;
     [Required, MaxLength(80)] public string Room { get; set; } = "";
     [Required, MaxLength(80)] public string Schedule { get; set; } = "";
     public bool Published { get; set; }
     [JsonIgnore] public ProgramPage? Program { get; set; }
-    [JsonIgnore] public StaffMember? Teacher { get; set; }
+    [JsonIgnore] public List<ClassTeacher> Teachers { get; set; } = [];
+}
+
+/// <summary>One teacher of one class.</summary>
+public class ClassTeacher : BaseEntity
+{
+    public int ClassId { get; set; }
+    public int StaffId { get; set; }
+    public ClassRoom? Class { get; set; }
+    public StaffMember? Staff { get; set; }
 }
 
 public class SchoolActivity : BaseEntity
