@@ -77,7 +77,7 @@ export const ADMIN_MODULES = {
       { key: 'image', label: 'Picture to colour', type: 'image', uploadOnly: true, wide: true, when: values => values.type === 'Colouring', hint: 'A black outline on a white background works best.', rules: (value, form) => form.type === 'Colouring' && !value ? 'Upload a picture to colour.' : '' },
       { key: 'videoUrl', label: 'Video link', type: 'text', wide: true, when: values => values.type === 'Video', hint: 'YouTube link or MP4 file link', rules: [(value, form) => form.type === 'Video' && !value ? 'Add the video link.' : '', webUrl()] }, { ...published, label: 'Show on the workbench' }]
   },
-  admissions: { label: 'Admissions', icon: 'ClipboardList', group: 'Families', roles: [ADMISSIONS] },
+  admissions: { label: 'Admissions', icon: 'ClipboardList', group: 'Families', roles: [ADMISSIONS, TEACHER] },
   students: {
     label: 'Students', singular: 'student', icon: 'Baby', group: 'Families', roles: [ADMISSIONS, TEACHER],
     columns: [{ key: 'name', label: 'Name', sort: true, primary: true }, { key: 'classId', label: 'Class', type: 'ref' }, { key: 'parentId', label: 'Parent', type: 'ref' }, { key: 'enrolledOn', label: 'Enrolled', type: 'date', sort: true }, { key: 'status', label: 'Status', type: 'badge' }],

@@ -1,7 +1,7 @@
 import { authApi } from '~/services/auth.js'
 
 /** Pages that need a login. Everything else on the website is open to read. */
-export const needsLogin = path => /^\/(portal|admin|workbench|admissions\/(apply|status))(\/|$)/.test(path)
+export const needsLogin = path => /^\/(portal|admin|workbench)(\/|$)/.test(path)
 export const homeFor = role => role === 'Parent' ? '/portal' : '/admin'
 
 /** Phase 1 session. The cookie only decides which demo screens open; the API enforces access from Phase 3. */

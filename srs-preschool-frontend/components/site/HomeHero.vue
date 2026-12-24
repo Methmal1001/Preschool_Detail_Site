@@ -14,7 +14,8 @@ const { session } = useAuth()
         <h1 class="max-w-2xl text-[2.6rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl xl:text-7xl">{{ content.heroTitle }}</h1>
         <p class="mt-6 max-w-lg text-lg text-navy-800 sm:text-xl">{{ content.heroText }}</p>
         <div class="mt-8 flex flex-wrap gap-3">
-          <UiButton :to="session ? homeFor(session.role) : '/login'" size="lg" variant="sun" :icon="session ? 'House' : 'User'">{{ session ? 'Go to my home' : 'Parent sign in' }}</UiButton>
+          <UiButton v-if="session" :to="homeFor(session.role)" size="lg" variant="sun" icon="House">Go to my home</UiButton>
+          <UiButton v-else-if="settings.admissionsOpen" to="/admissions/apply" size="lg" variant="sun" icon="PenLine">Apply now</UiButton>
           <UiButton to="/programs" size="lg" variant="white" icon-end="ArrowRight">See our classes</UiButton>
         </div>
         <p class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 font-semibold text-navy-900">

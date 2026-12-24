@@ -4,11 +4,12 @@ Nuxt 4, Vue 3, Tailwind CSS, JavaScript. **Phase 1**: every screen works with sa
 
 ## What it does
 
-- **Public website**: visitors can read about the preschool. Everything else needs a login.
+- **Public website**: visitors can read about the preschool. Anyone can apply for a place and track the application. Everything else needs a login.
 - **Children's workbench** (`/workbench`, signed-in users only): daily tasks with stars, English word cards and three word games, colouring, drawing, tracing, counting, stories and videos.
 - **Teacher workbench** (`/admin`): attendance, daily tasks, daily updates, calendar, special events and weekly investment, plus everything shown on the children's workbench.
 - **Parent home** (`/portal`): a calendar with the teachers' announcements, events and daily updates, plus each child's attendance, tasks and weekly investment. There is no online payment; money is handed over at the preschool.
 - **Parent logins**: made by a teacher or admin (Parent logins → Add). The same staff add each child and link it to the parent. After signing in, the parent sees only their own children and cannot change those details. There is no public registration.
+- **Admissions**: teachers, admissions staff and admins review each application, set the answer with a message, and tell the family by email, WhatsApp or phone (the text is prepared; automatic email comes with the API). An approved child is enrolled and the parent’s login is made from the same screen.
 - **Theme**: light from 6.30 am to 5.00 pm on the device clock, dark otherwise. The sun/moon button overrides it.
 - **Splash screen**: on every full page load (`server/plugins/splash.js`, removed by `plugins/splash.client.js`).
 

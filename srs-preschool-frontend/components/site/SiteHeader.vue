@@ -19,7 +19,7 @@ const account = computed(() => session.value ? { label: 'My home', icon: 'House'
   <div v-if="settings.admissionsOpen" class="scope-light bg-navy-900 !text-white">
     <p class="wrap flex min-h-11 flex-wrap items-center justify-center gap-x-3 py-2 text-center text-sm">
       <span>Admissions are open for {{ settings.intake }}.</span>
-      <NuxtLink to="/admissions" class="font-semibold text-sun-300 underline underline-offset-4">How to join</NuxtLink>
+      <NuxtLink to="/admissions/apply" class="font-semibold text-sun-300 underline underline-offset-4">Apply now</NuxtLink>
     </p>
   </div>
   <header class="sticky top-0 z-50 border-b border-navy-900/[.06] bg-white/95 backdrop-blur">

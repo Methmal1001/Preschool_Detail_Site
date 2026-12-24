@@ -1,6 +1,6 @@
 import { publicApi } from '~~/services/public.js'
 
-const pages = ['/', '/about', '/programs', '/admissions', '/gallery', '/activities', '/events', '/staff', '/testimonials', '/contact', '/privacy', '/terms']
+const pages = ['/', '/about', '/programs', '/admissions', '/admissions/apply', '/admissions/status', '/gallery', '/activities', '/events', '/staff', '/testimonials', '/contact', '/privacy', '/terms']
 
 export default defineEventHandler(async (event) => {
   const base = useRuntimeConfig(event).public.siteUrl.replace(/\/$/, '')

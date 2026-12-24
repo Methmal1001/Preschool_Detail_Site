@@ -26,6 +26,7 @@ export const authApi = {
     await resources.accounts.create({ name: data.name, email: data.email, role: 'Parent', password: hashed, parentId: parent.id, status: data.status })
     return parent
   },
+  hasLogin: async parentId => !!await store.find('accounts', item => item.parentId === Number(parentId)),
   /** Keeps the login in step with the parent record. A password is only changed when one is typed. */
   async updateParent(id, { password, ...data }) {
     const parent = await resources.parents.update(id, data)

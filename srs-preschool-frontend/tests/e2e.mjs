@@ -12,9 +12,9 @@ const BASE = process.env.BASE_URL || 'http://localhost:3000'
 const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const WIDTHS = [320, 360, 390, 425, 768, 1024, 1280, 1440, 1920]
 const only = process.argv[2]
-const PUBLIC = ['/', '/about', '/programs', '/programs/upper-class', '/admissions', '/gallery', '/activities', '/events', '/events/annual-sports-day', '/staff', '/testimonials', '/contact', '/privacy', '/terms', '/login', '/no-such-page']
-const PORTAL = ['', '/children', '/attendance', '/investment', '/applications', '/updates', '/announcements', '/events', '/gallery', '/notifications', '/messages', '/account'].map(p => `/portal${p}`).concat(['/workbench', '/workbench/words/1', '/workbench/play/1', '/workbench/play/4', '/workbench/play/6', '/workbench/play/7', '/workbench/play/8', '/admissions/status'])
-const ADMIN = ['', '/attendance', '/investments', '/calendar', '/tasks', '/words', '/play', '/admissions', '/students', '/parents', '/messages', '/notifications', '/programs', '/classes', '/activities', '/staff', '/updates', '/gallery', '/gallery-categories', '/events', '/announcements', '/testimonials', '/content', '/accounts', '/settings', '/account'].map(p => `/admin${p}`).concat(['/admissions/apply'])
+const PUBLIC = ['/', '/about', '/programs', '/programs/upper-class', '/admissions', '/admissions/apply', '/admissions/status', '/gallery', '/activities', '/events', '/events/annual-sports-day', '/staff', '/testimonials', '/contact', '/privacy', '/terms', '/login', '/no-such-page']
+const PORTAL = ['', '/children', '/attendance', '/investment', '/applications', '/updates', '/announcements', '/events', '/gallery', '/notifications', '/messages', '/account'].map(p => `/portal${p}`).concat(['/workbench', '/workbench/words/1', '/workbench/play/1', '/workbench/play/4', '/workbench/play/6', '/workbench/play/7', '/workbench/play/8'])
+const ADMIN = ['', '/attendance', '/investments', '/calendar', '/tasks', '/words', '/play', '/admissions', '/students', '/parents', '/messages', '/notifications', '/programs', '/classes', '/activities', '/staff', '/updates', '/gallery', '/gallery-categories', '/events', '/announcements', '/testimonials', '/content', '/accounts', '/settings', '/account'].map(p => `/admin${p}`)
 
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true })
 const failures = []
@@ -115,7 +115,7 @@ async function flow(name, run) {
 
 const flows = {
   async website(page) {
-    for (const url of ['/workbench', '/workbench/words/1', '/admissions/apply', '/admissions/status', '/portal', '/admin']) { await open(page, url); check(new URL(page.url()).pathname === '/login', `${url} needs a login`) }
+    for (const url of ['/workbench', '/workbench/words/1', '/portal', '/admin']) { await open(page, url); check(new URL(page.url()).pathname === '/login', `${url} needs a login`) }
     await open(page, '/register'); check(new URL(page.url()).pathname === '/login', 'no public registration')
     for (const url of ['/contact', '/testimonials']) { await open(page, url); check(await page.$('[data-test=sign-in-card]') && !await page.$('main form'), `${url} is read-only for visitors`) }
     await open(page, '/'); check(!await page.$('main a[href^="/workbench"]'), 'home does not link into the workbench'); await page.waitForSelector('[data-test=calendar] [data-day]'); check(true, 'home calendar')
@@ -144,7 +144,7 @@ const flows = {
     await page.waitForFunction(() => location.pathname === '/programs' && !document.querySelector('[role=dialog]')); check(true, 'mobile menu')
   },
   async admission(page) {
-    await signIn(page, 'admissions'); await open(page, '/admissions/apply?program=2')
+    await open(page, '/admissions/apply?program=2'); check(new URL(page.url()).pathname === '/admissions/apply', 'anyone can apply without a login')
     await click(page, '[data-test=next]'); check(await page.$('[aria-invalid=true]') !== null, 'apply blocks empty step')
     check(await page.$eval('[name=programId]', e => e.selectedOptions[0].text.includes('Upper Class')), 'apply preselects the program')
     const y = new Date().getFullYear()
@@ -161,18 +161,24 @@ const flows = {
     await open(page, '/admissions/status'); await fill(page, 'reference', reference); await fill(page, 'email', 'wrong@mail.example'); await click(page, '[data-test=status-form] button[type=submit]'); await waitText(page, 'No match found')
     await fill(page, 'email', 'apply@mail.example'); await click(page, '[data-test=status-form] button[type=submit]'); await page.waitForSelector('[data-test=status-result]')
     const shown = await text(page); check(shown.includes('Pending') && !shown.includes('SECRET-ALLERGY'), 'tracker hides medical data')
-    // The office approves it and enrols the child.
+    // The teacher reviews it, tells the family, enrols the child and makes the login.
+    await signIn(page, 'teacher'); await page.waitForSelector('[data-test=applications]'); check((await page.$eval('[data-test=applications]', e => e.innerText)).includes('Test Child'), 'teacher sees the new application')
     await open(page, '/admin/admissions'); await page.waitForSelector('[data-test=table] tbody tr'); await page.type('[data-test=search]', reference)
     await page.waitForFunction(() => document.querySelectorAll('[data-test=table] tbody tr').length === 1); await click(page, '[data-test=table] tbody button'); await page.waitForSelector('[data-test=admission-detail]')
-    await fill(page, 'status', 'Approved'); await page.waitForFunction(() => !document.querySelector('[data-test=save-status]').disabled); await click(page, '[data-test=save-status]'); await click(page, '[data-test=confirm]'); await waitText(page, 'Enrol in a class')
+    await fill(page, 'status', 'Approved'); await fill(page, 'note', 'Please bring the birth certificate.'); await page.waitForFunction(() => !document.querySelector('[data-test=save-status]').disabled); await click(page, '[data-test=save-status]'); await click(page, '[data-test=confirm]'); await waitText(page, 'Enrol in a class')
+    const told = await page.$eval('[data-test=tell-family]', e => [e.querySelector('[data-test=message]').textContent, ...[...e.querySelectorAll('a')].map(a => a.href)]); check(told[0].includes('Good news') && told[0].includes('birth certificate') && told.some(h => h.startsWith('mailto:apply@mail.example')) && told.some(h => h.startsWith('https://wa.me/94771234567')), 'message for the family is ready'); await click(page, '[data-test=told]'); await waitText(page, 'Told on')
     await page.evaluate(() => { const s = [...document.querySelectorAll('[role=dialog] select')].at(-1); s.selectedIndex = 1; s.dispatchEvent(new Event('change', { bubbles: true })) })
     await page.waitForFunction(() => { const b = [...document.querySelectorAll('button')].find(b => b.innerText === 'Enrol child'); return b && !b.disabled }); await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.innerText === 'Enrol child').click()); await waitText(page, 'Enrolled as a student'); check(true, 'approve and enrol')
+    await click(page, '[data-test=make-login]'); await page.waitForSelector('#resource-form [name=password]'); await fill(page, 'password', 'Kite2026'); await click(page, '[data-test=save]'); await page.waitForSelector('[data-test=handover]')
+    await open(page, '/admin'); await page.$eval('[data-test=logout]', e => e.click()); await page.waitForFunction(() => location.pathname === '/'); await open(page, '/admissions/status'); await fill(page, 'reference', reference); await fill(page, 'email', 'apply@mail.example'); await click(page, '[data-test=status-form] button[type=submit]'); await waitText(page, 'Good news'); check((await text(page)).includes('birth certificate'), 'family sees the answer and the message')
+    await open(page, '/login'); await fill(page, 'email', 'apply@mail.example'); await fill(page, 'password', 'Kite2026'); await click(page, '[data-test=login-form] button[type=submit]'); await page.waitForSelector('[data-test=my-child]'); check((await text(page)).includes('Test Child'), 'accepted family signs in and sees their child')
+    await open(page, '/portal'); await page.$eval('[data-test=logout]', e => e.click()); await page.waitForFunction(() => location.pathname === '/'); await signIn(page, 'admissions')
     await open(page, '/admin/programs'); check(new URL(page.url()).pathname === '/admin', 'role blocks other modules')
   },
   async parent(page) {
     await open(page, '/portal'); check(page.url().includes('/login'), 'portal needs sign-in')
     await fill(page, 'email', 'parent@srs.example'); await fill(page, 'password', 'wrong'); await click(page, '[data-test=login-form] button[type=submit]'); await waitText(page, 'do not match'); check(true, 'wrong password refused')
-    await signIn(page, 'parent'); await open(page, '/admin'); check(new URL(page.url()).pathname === '/portal', 'parent kept out of admin'); await open(page, '/admissions/apply'); check(new URL(page.url()).pathname === '/portal', 'parent cannot fill in child details')
+    await signIn(page, 'parent'); await open(page, '/admin'); check(new URL(page.url()).pathname === '/portal', 'parent kept out of admin');
     await page.waitForSelector('[data-test=clock]'); check(/^\d{1,2}[.:]\d{2} [ap]m/.test(await page.$eval('[data-test=clock]', e => e.innerText)), 'parent home shows the time')
     await open(page, '/portal/notifications'); await click(page, '[data-test=read-all]'); await waitText(page, 'You are up to date'); check(true, 'notifications read')
     await open(page, '/portal/messages'); await fill(page, 'subject', 'Early pick-up'); await fill(page, 'message', 'We will come at noon today.'); await click(page, '[data-test=portal-message] button[type=submit]'); await waitText(page, 'Early pick-up'); check(true, 'portal message')

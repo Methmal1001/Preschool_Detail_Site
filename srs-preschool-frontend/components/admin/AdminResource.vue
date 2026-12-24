@@ -32,7 +32,7 @@ const loadLookups = async () => {
   const lists = await Promise.all(lookupKeys.map(lookupOf))
   lookups.value = Object.fromEntries(lookupKeys.map((key, i) => [key, lists[i]]))
 }
-onMounted(async () => { await loadLookups(); if (route.query.new) openForm(null, route.query.parent ? { parentId: Number(route.query.parent), enrolledOn: schoolToday() } : {}) })
+onMounted(async () => { await loadLookups(); if (route.query.new) openForm(null, route.query.parent ? { parentId: Number(route.query.parent), enrolledOn: schoolToday() } : {}); else if (route.query.edit) resource.get(route.query.edit).then(row => openForm(row)).catch(error => toast.error(error.message)) })
 const toolbarFilters = computed(() => mod.filters.map(f => f.from ? { ...f, options: lookups.value[f.key] || [] } : f))
 
 // Create and edit

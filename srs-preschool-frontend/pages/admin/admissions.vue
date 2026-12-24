@@ -1,5 +1,6 @@
 <script setup>
 import { resources } from '~/services/resources.js'
+import { authApi } from '~/services/auth.js'
 import { admissionsApi, ADMISSION_STATUSES } from '~/services/admissions.js'
 definePageMeta({ layout: 'admin' })
 const route = useRoute()
@@ -17,6 +18,8 @@ const status = ref('')
 const note = ref('')
 const classId = ref('')
 const busy = ref(false)
+const hasLogin = ref(false)
+watch(() => current.value?.studentId && current.value.parentId, async (id) => { hasLogin.value = !!id && await authApi.hasLogin(id) })
 function view(row) { current.value = row; status.value = row.status; note.value = ''; classId.value = ''; open.value = true }
 onMounted(async () => {
   const [p, c] = await Promise.all([resources.programs.list({ pageSize: 100, sort: 'order' }), resources.classes.list({ pageSize: 100, sort: 'name' })])
@@ -30,8 +33,8 @@ async function act(task, message) {
 }
 async function saveStatus() {
   const { id, childName } = current.value
-  if (['Approved', 'Rejected'].includes(status.value) && !await confirm({ title: `Mark as ${status.value.toLowerCase()}?`, message: `The parent of ${childName} will see this decision straight away.`, action: `Mark as ${status.value.toLowerCase()}`, danger: status.value === 'Rejected' })) return
-  await act(() => admissionsApi.changeStatus(id, status.value, note.value.trim()), 'The status is updated.')
+  if (['Approved', 'Rejected'].includes(status.value) && !await confirm({ title: `Mark as ${status.value.toLowerCase()}?`, message: `The parent of ${childName} can see this decision when they check their application.`, action: `Mark as ${status.value.toLowerCase()}`, danger: status.value === 'Rejected' })) return
+  await act(() => admissionsApi.changeStatus(id, status.value, note.value.trim()), 'Saved. Now tell the family.')
 }
 const enrol = () => act(() => admissionsApi.enrol(current.value.id, classId.value), 'The child is enrolled as a student.')
 async function remove(row) {
@@ -61,9 +64,10 @@ const sections = computed(() => {
     <UiModal :open="open" :title="current?.childName || ''" wide @close="open = false">
       <div v-if="current" class="space-y-8" data-test="admission-detail">
         <div class="flex flex-wrap items-center justify-between gap-3"><p>{{ current.reference }}</p><UiBadge :value="current.status" /></div>
-        <form class="grid gap-4 rounded-3xl bg-sky-50 p-5 sm:grid-cols-[1fr_1.5fr_auto] sm:items-end" @submit.prevent="saveStatus"><UiField v-model="status" name="status" label="Status" type="select" :options="ADMISSION_STATUSES" /><UiField v-model="note" label="Note for the parent" placeholder="Optional" /><UiButton type="submit" class="min-h-[3.25rem]" :disabled="status === current.status" :busy="busy" data-test="save-status">Update</UiButton></form>
+        <form class="grid gap-4 rounded-3xl bg-sky-50 p-5 sm:grid-cols-[1fr_1.5fr_auto] sm:items-end" @submit.prevent="saveStatus"><UiField v-model="status" name="status" label="Status" type="select" :options="ADMISSION_STATUSES" /><UiField v-model="note" name="note" label="Message to the family" placeholder="Optional" /><UiButton type="submit" class="min-h-[3.25rem]" :disabled="status === current.status" :busy="busy" data-test="save-status">Update</UiButton></form>
+        <TellFamily v-if="current.status !== 'Pending'" :item="current" @told="row => { current = row }" />
         <form v-if="current.status === 'Approved' && !current.studentId" class="grid gap-4 rounded-3xl bg-mint-100 p-5 sm:grid-cols-[1fr_auto] sm:items-end" @submit.prevent="enrol"><UiField v-model="classId" label="Enrol in a class" type="select" :options="classes" /><UiButton type="submit" class="min-h-[3.25rem]" :disabled="!classId" :busy="busy">Enrol child</UiButton></form>
-        <p v-if="current.studentId" class="flex items-center gap-2 font-semibold text-mint-600"><UiIcon name="CircleCheck" />Enrolled as a student</p>
+        <div v-if="current.studentId" class="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-mint-100 p-5"><p class="flex items-center gap-2 font-semibold text-mint-600"><UiIcon name="CircleCheck" />Enrolled as a student</p><UiButton v-if="!hasLogin" :to="{ path: '/admin/parents', query: { edit: current.parentId } }" icon="Users" data-test="make-login">Make the parent’s login</UiButton><p v-else>The parent sees the child in their login.</p></div>
         <section v-for="[title, rows] in sections" :key="title"><h3 class="mb-3 text-lg">{{ title }}</h3><dl class="grid gap-4 sm:grid-cols-2"><div v-for="[label, value] in rows" :key="label"><dt class="text-sm text-navy-500">{{ label }}</dt><dd class="break-words font-medium text-navy-900">{{ value }}</dd></div></dl></section>
         <section><h3 class="mb-3 text-lg">Documents</h3><ul v-if="current.documents.length" class="space-y-2"><li v-for="doc in current.documents" :key="doc.name" class="flex items-center gap-3"><UiIcon name="FileText" class="text-navy-500" /><span class="break-all">{{ doc.name }}</span><span class="text-sm text-navy-500">{{ formatSize(doc.size) }}</span></li></ul><p v-else>No documents added.</p></section>
         <section><h3 class="mb-4 text-lg">History</h3><StatusTimeline :entries="current.timeline" /></section>

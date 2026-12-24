@@ -9,8 +9,6 @@ export default defineNuxtRouteMiddleware((to) => {
   if (needsLogin(to.path) && !role) return navigateTo({ path: '/login', query: { next: to.fullPath } })
   if (inPortal && role !== 'Parent') return navigateTo('/admin')
   if (inAdmin && role === 'Parent') return navigateTo('/portal')
-  // Child details are entered by staff only, so parents cannot open the application form.
-  if (to.path.startsWith('/admissions/apply') && !canOpen(role, 'admissions')) return navigateTo(homeFor(role))
   if (inAdmin && !canOpen(role, to.path.split('/')[2] || 'dashboard')) {
     if (import.meta.client) useToast().error('Your role does not have access to that section.')
     return navigateTo('/admin')

@@ -25,7 +25,6 @@ export default defineNuxtConfig({
     '/portal/**': { ssr: false, headers: { 'X-Robots-Tag': 'noindex' } },
     '/admin/**': { ssr: false, headers: { 'X-Robots-Tag': 'noindex' } },
     '/workbench/**': { ssr: false, headers: { 'X-Robots-Tag': 'noindex' } },
-    '/admissions/apply': { ssr: false }, '/admissions/status': { ssr: false },
     '/register': { redirect: '/login' }, '/portal/calendar': { redirect: '/portal' }, '/portal/welcome': { redirect: '/portal' },
     '/images/**': { headers: { 'Cache-Control': 'public, max-age=604800' } },
     '/**': {

@@ -50,10 +50,11 @@ export const classroomApi = {
   async today() {
     const date = schoolToday()
     const week = weekStart(date)
-    const [classes, students, attendance, investments, tasks, progress, updates, parents, linked] = await Promise.all([
+    const [classes, students, attendance, investments, tasks, progress, updates, parents, linked, applications] = await Promise.all([
       resources.classes.list({ pageSize: 50, sort: 'id' }), resources.students.list({ pageSize: 500, filters: { status: 'Active' } }), store.list('attendance', everything), store.list('investments', { ...everything, filters: { week } }),
       resources.tasks.list({ pageSize: 50, sort: 'id', filters: { date } }), store.list('taskProgress', everything), resources.updates.list({ pageSize: 20, filters: { date } }),
-      resources.parents.list({ pageSize: 1000, sort: 'name', filters: { status: 'Active' } }), resources.students.list({ pageSize: 1000 })
+      resources.parents.list({ pageSize: 1000, sort: 'name', filters: { status: 'Active' } }), resources.students.list({ pageSize: 1000 }),
+      resources.admissions.list({ pageSize: 3, sort: '-createdAt', filters: { status: 'Pending' } })
     ])
     const inClass = classId => students.items.filter(s => !classId || s.classId === classId)
     const days = Array.from({ length: 9 }, (_, i) => addDays(date, i - 8)).filter(d => !isWeekend(d) && attendance.items.some(a => a.date === d)).slice(-5)
@@ -62,6 +63,7 @@ export const classroomApi = {
         const rows = attendance.items.filter(a => a.date === date && a.classId === c.id)
         return { id: c.id, name: c.name, children: inClass(c.id).length, marked: rows.length, present: rows.filter(a => a.status !== 'Absent').length, invested: investments.items.filter(i => i.classId === c.id).length }
       }),
+      applications: { total: applications.total, newest: applications.items.map(({ id, childName, guardianName, createdAt }) => ({ id, childName, guardianName, createdAt })) },
       withoutChild: parents.items.filter(p => !linked.items.some(s => Number(s.parentId) === p.id)),
       investedTotal: investments.items.reduce((sum, row) => sum + row.amount, 0),
       tasks: tasks.items.map(task => ({ ...task, done: progress.items.filter(p => p.taskId === task.id).length, of: inClass(Number(task.classId)).length })),
