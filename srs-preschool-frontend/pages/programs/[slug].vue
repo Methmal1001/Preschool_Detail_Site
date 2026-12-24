@@ -14,7 +14,7 @@ useSeo({ title: () => program.value?.title || 'Program', description: () => prog
 <template>
   <div v-if="program">
     <PageHero :title="program.title" :text="program.description" :image="program.image" :alt="`Sample photo for ${program.title}`" :tone="program.color" :crumbs="[{ label: 'Our classes', to: '/programs' }]">
-      <UiButton v-if="program.admission !== 'Closed'" :to="{ path: '/admissions/apply', query: { program: program.id } }" size="lg" icon-end="ArrowRight">{{ program.admission === 'Waitlist' ? 'Join the waitlist' : 'Apply for this class' }}</UiButton>
+      <UiButton v-if="program.admission !== 'Closed'" to="/admissions" size="lg" icon-end="ArrowRight">How to join</UiButton>
       <UiBadge :value="program.admission" class="!bg-white !px-4 !py-2 !text-base">Admission: {{ program.admission }}</UiBadge>
     </PageHero>
     <section class="section !pt-10"><div class="wrap grid gap-12 lg:grid-cols-[1.6fr_1fr] lg:gap-16">

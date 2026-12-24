@@ -1,5 +1,7 @@
 import { authApi } from '~/services/auth.js'
 
+/** Pages that need a login. Everything else on the website is open to read. */
+export const needsLogin = path => /^\/(portal|admin|workbench|admissions\/(apply|status))(\/|$)/.test(path)
 export const homeFor = role => role === 'Parent' ? '/portal' : '/admin'
 
 /** Phase 1 session. The cookie only decides which demo screens open; the API enforces access from Phase 3. */
@@ -9,10 +11,9 @@ export function useAuth() {
   const isAdmin = computed(() => !!session.value && !isParent.value)
 
   const login = async (email, password) => { session.value = await authApi.login(email, password) }
-  const register = async (data) => { session.value = await authApi.register(data) }
   const logout = async () => {
     session.value = null
     await navigateTo('/login')
   }
-  return { session, isParent, isAdmin, login, register, logout }
+  return { session, isParent, isAdmin, login, logout }
 }

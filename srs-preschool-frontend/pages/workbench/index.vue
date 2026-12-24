@@ -1,7 +1,6 @@
 <script setup>
+definePageMeta({ layout: 'bench' })
 import { publicApi } from '~/services/public.js'
-const { settings } = useSite()
-const { isParent } = useAuth()
 const bench = useWorkbench()
 const { classId, children, child, stars } = bench
 const { data } = await usePublicData('workbench', () => publicApi.workbench())
@@ -36,7 +35,6 @@ useSeo({ title: 'Children’s workbench', description: 'Daily tasks, English wor
         <ul v-if="play.length" class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4" data-test="play"><li v-for="item in play" :key="item.id"><PlayTile :item="item" /></li></ul>
         <UiEmpty v-else icon="Puzzle" title="New games are coming soon" />
       </section>
-      <p v-if="!isParent" class="rounded-4xl bg-white p-6 text-center text-lg shadow-soft">Is your child at {{ settings.schoolName }}? <NuxtLink to="/login" class="link">Sign in as a parent</NuxtLink> so the teacher can see finished tasks.</p>
     </div>
   </div>
 </template>

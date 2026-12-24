@@ -58,7 +58,13 @@ const save = () => {
     if (props.moduleKey === 'accounts') {
       if (editing.value?.id === session.value.id && (data.role !== session.value.role || data.status !== 'Active')) throw new Error('You cannot change your own role or deactivate yourself.')
     }
-    if (editing.value) await resource.update(editing.value.id, data)
+    const parents = props.moduleKey === 'parents'
+    if (parents && !editing.value && !data.password) { errors.password = 'Type a password for the parent.'; return }
+    if (parents) {
+      const { password } = data
+      const saved = editing.value ? await authApi.updateParent(editing.value.id, data) : await authApi.createParent(data)
+      if (password) handover.value = { name: saved.name, email: saved.email, password }
+    } else if (editing.value) await resource.update(editing.value.id, data)
     else if (props.moduleKey === 'accounts') await authApi.createAdmin(data)
     else await resource.create(data)
     formOpen.value = false
@@ -68,6 +74,13 @@ const save = () => {
   })
 }
 defineExpose({ create: preset => openForm(null, preset) })
+
+// Sign-in details to pass on to a parent, shown once after they are set.
+const handover = ref(null)
+const handoverText = computed(() => handover.value ? `SRS Preschool\nWebsite: ${window.location.origin}/login\nEmail: ${handover.value.email}\nPassword: ${handover.value.password}` : '')
+async function copyLogin() {
+  try { await navigator.clipboard.writeText(handoverText.value); toast.success('Copied. Paste it into a message to the parent.') } catch { toast.error('Copying is blocked in this browser. Please write the details down.') }
+}
 
 // View
 const viewing = ref(null)
@@ -82,7 +95,7 @@ const detailRows = computed(() => {
   if (!row) return []
   const extra = (mod.details || []).map(([key, label]) => ({ key, label }))
   const known = [...mod.columns.slice(1), ...extra]
-  const rest = mod.fields.filter(f => !['password', 'image'].includes(f.type) && f.key !== mod.columns[0].key && !known.some(c => c.key === f.key))
+  const rest = mod.fields.filter(f => !['password', 'image'].includes(f.type) && f.key !== mod.columns[0].key && f.key !== 'password' && !known.some(c => c.key === f.key))
   return [...known.map(c => ({ ...c, type: c.type === 'long' ? 'text' : c.type })), ...rest.map(f => ({ key: f.key, label: f.label, empty: f.first?.label, type: f.from ? 'ref' : f.type === 'date' ? 'date' : f.type === 'checkbox' ? 'bool' : f.type }))]
 })
 const plain = (row, item) => item.type === 'bool' ? (row[item.key] ? 'Yes' : 'No') : Array.isArray(row[item.key]) ? row[item.key].join(', ') : row[item.key]
@@ -129,6 +142,13 @@ async function remove(row) {
         <dl class="grid gap-5 sm:grid-cols-2"><div v-for="item in detailRows" :key="item.key" :class="{ 'sm:col-span-2': ['textarea', 'list'].includes(item.type) || item.key === 'message' }"><dt class="text-sm text-navy-500">{{ item.label }}</dt><dd class="whitespace-pre-line break-words font-medium text-navy-900"><AdminCell v-if="['badge', 'published', 'yesno', 'stars', 'date', 'ref', 'capital'].includes(item.type)" :row="lastViewed" :column="item" :lookups="lookups" /><template v-else>{{ plain(lastViewed, item) || 'Not given' }}</template></dd></div></dl>
       </template>
       <template #footer><UiButton variant="ghost" @click="viewing = null">Close</UiButton><UiButton :icon="mod.editIcon || 'Pencil'" @click="openForm(lastViewed)">{{ mod.editLabel || 'Edit' }}</UiButton></template>
+    </UiModal>
+
+    <UiModal :open="!!handover" title="Give this to the parent" @close="handover = null">
+      <p class="text-lg">{{ handover?.name }} can now sign in and add their children.</p>
+      <pre class="mt-4 whitespace-pre-wrap break-words rounded-3xl bg-sun-100 p-5 font-sans text-lg font-semibold text-navy-900" data-test="handover">{{ handoverText }}</pre>
+      <p class="mt-3">The password is not shown again. You can set a new one at any time.</p>
+      <template #footer><UiButton variant="ghost" @click="handover = null">Done</UiButton><UiButton icon="FileText" @click="copyLogin">Copy</UiButton></template>
     </UiModal>
 
     <UiModal :open="formOpen" :title="editing ? `${mod.editLabel || 'Edit'} ${mod.editLabel ? 'to' : ''} ${mod.singular}` : `Add ${mod.singular}`" wide @close="formOpen = false">

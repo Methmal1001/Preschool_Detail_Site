@@ -57,9 +57,9 @@ export function buildSeed(now = Date.now()) {
     reasons: ['Four teachers who know your child | Small groups with the same faces each day, so nothing gets missed.', 'Learning in Sinhala | Children feel at home in their own language, and practise English through play.', 'A workbench for every day | Daily tasks, words, stories and drawing, made by our own teachers.', 'You stay in the picture | See attendance, daily updates and the calendar in your parent portal.'],
     growth: ['Feel at home | A familiar teacher, a gentle settling-in plan and a calm routine come first.', 'Get curious | Children choose, touch, ask and test. We follow the question.', 'Practise together | Small groups build language, number sense and friendship through play.', 'Shine on their own | Children share their work, help others and walk into school with confidence.'],
     safety: ['Secure entry | A closed gate, a visitor log and named pick-up cards.', 'First aid | A teacher with first-aid training is present every morning.', 'Allergy plans | Each child’s plan is known by all four teachers.', 'Familiar faces | The same teachers are with your child every day.', 'Clean spaces | Toys and surfaces are cleaned daily.', 'Photo consent | We only publish photos of children when a parent has agreed.'],
-    steps: ['Visit or call | See the classrooms and ask your questions.', 'Apply online | Fill in one form and add your documents. It takes about ten minutes.', 'Meet the teacher | A short, friendly play visit with your child.', 'Hear from us | Follow the status online. We aim to reply within five working days.'],
+    steps: ['Visit or call | See the classrooms and ask your questions.', 'Get your login | The teacher gives you an email and password for this website.', 'Add your child | Sign in and fill in one short form for each child.', 'Start learning | See the calendar and updates, and open the workbench together.'],
     requirements: ['Child is between 2 and 6 years old on the start date', 'Copy of the birth certificate', 'Immunisation record', 'Contact details for a parent or guardian', 'One emergency contact who is not a parent', 'Details of allergies or medical needs, if any'],
-    faqs: ['How do we pay? | All payments are made in person at the preschool. This website never asks for money or card details.', 'Which language do you teach in? | Sinhala. Children also practise English every day.', 'What are the hours? | 8.30 am to 11.30 am, Monday to Friday.', 'Can we start in the middle of a term? | Yes, if there is a place in the right class.', 'What does Waitlisted mean? | The class is full right now. We will contact you in order as soon as a place opens.', 'How do you protect our information? | Only school staff can open your application. The online tracker never shows medical or contact details.'],
+    faqs: ['How do I get a login? | The teacher or the school office creates it and gives it to you. Then you sign in and add your children.', 'How do we pay? | All payments are made in person at the preschool. This website never asks for money or card details.', 'Which language do you teach in? | Sinhala. Children also practise English every day.', 'What are the hours? | 8.30 am to 11.30 am, Monday to Friday.', 'Can we start in the middle of a term? | Yes, if there is a place in the right class.', 'What does Waitlisted mean? | The class is full right now. We will contact you in order as soon as a place opens.', 'How do you protect our information? | Only school staff can open your application. The online tracker never shows medical or contact details.'],
     values: ['Kindness | We speak gently and help first.', 'Curiosity | Every question deserves time.', 'Courage | Trying counts more than getting it right.', 'Respect | For people, for nature and for turns.', 'Joy | If nobody has laughed yet, we are not done.'],
     day: ['8.30 | Good morning circle | Shoes off, hugs done, hello song. Children choose how they want to be greeted: a wave, a high five or a dance.', '9.00 | Choose and explore | Blocks, letters and puzzles. Teachers join in, ask questions and note what each child is working on.', '9.40 | English through play | Picture cards, songs and small games on the workbench turn new English words into old friends.', '10.10 | Snack and stories | A healthy snack, water and a story on the mat.', '10.40 | Outside to play | Running, jumping, digging and watering the plants.', '11.10 | Make something, then home | Paint, clay or paper. At 11.30 we share one good moment from the day with you at the gate.']
   }
@@ -104,7 +104,7 @@ export function buildSeed(now = Date.now()) {
   }))
 
   const announcements = [
-    [`Applications open for ${intake}`, -2, 'Important', 'Applications for the next intake are now open online. Families with a child already at SRS have priority until the end of the month.', true],
+    [`Applications open for ${intake}`, -2, 'Important', 'Applications for the next intake are now open. Call or visit us to join. Families with a child already at SRS have priority until the end of the month.', true],
     ['Holiday notice: school closed', 4, 'Holiday', 'The preschool will be closed for the public holiday. Classes return to normal the next working day.', true],
     ['New pick-up gate', -6, 'General', 'Pick-up at 11.30 now uses the garden gate. Please bring your collection card.', false],
     ['Sun hats, please', -12, 'General', 'It is getting warm outside. Send a named sun hat and a water bottle every day.', false],
@@ -155,6 +155,9 @@ export function buildSeed(now = Date.now()) {
       photoConsent: i % 4 !== 3, status: i % 9 === 8 ? 'Inactive' : 'Active', createdAt: stamp(-8 * i - 4)
     }
   })
+
+  // A parent who has just been given a login and has not added a child yet.
+  parents.push({ id: 19, name: 'Kasun Jayasuriya', email: 'newparent@srs.example', phone: '+94 77 000 9000', address: '', relationship: 'Father', photoConsent: false, status: 'Active', createdAt: stamp(0, 2) })
 
   const students = Array.from({ length: 24 }, (_, i) => {
     const parent = parents[i % 18]
@@ -247,7 +250,7 @@ export function buildSeed(now = Date.now()) {
 
   // Demo sign-ins only. Real accounts and hashed passwords live in the database from Phase 2.
   const accounts = [
-    ['Ruwani Perera', 'parent@srs.example', 'Parent', 'Parent@123', 1], ['School Admin', 'admin@srs.example', 'Super Admin', 'Admin@123', null],
+    ['Ruwani Perera', 'parent@srs.example', 'Parent', 'Parent@123', 1], ['Kasun Jayasuriya', 'newparent@srs.example', 'Parent', 'Parent@123', 19], ['School Admin', 'admin@srs.example', 'Super Admin', 'Admin@123', null],
     ['Dilani Fernando', 'teacher@srs.example', 'Teacher', 'Teacher@123', null], ['Office Admissions', 'admissions@srs.example', 'Admissions Officer', 'Admin@123', null], ['Website Editor', 'editor@srs.example', 'Content Editor', 'Admin@123', null]
   ].map((a, i) => ({ id: i + 1, name: a[0], email: a[1], role: a[2], password: a[3], parentId: a[4], status: 'Active', createdAt: stamp(-320 + i) }))
 

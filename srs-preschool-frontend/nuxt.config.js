@@ -24,6 +24,9 @@ export default defineNuxtConfig({
   routeRules: {
     '/portal/**': { ssr: false, headers: { 'X-Robots-Tag': 'noindex' } },
     '/admin/**': { ssr: false, headers: { 'X-Robots-Tag': 'noindex' } },
+    '/workbench/**': { ssr: false, headers: { 'X-Robots-Tag': 'noindex' } },
+    '/admissions/apply': { ssr: false }, '/admissions/status': { ssr: false },
+    '/register': { redirect: '/login' }, '/portal/calendar': { redirect: '/portal' },
     '/images/**': { headers: { 'Cache-Control': 'public, max-age=604800' } },
     '/**': {
       headers: {
@@ -43,7 +46,7 @@ export default defineNuxtConfig({
       titleTemplate: '%s',
       link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
       meta: [
-        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+        { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
         { name: 'theme-color', content: '#DDF0FC' }
       ]
     }

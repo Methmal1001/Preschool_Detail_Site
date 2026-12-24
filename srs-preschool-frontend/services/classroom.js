@@ -61,6 +61,7 @@ export const classroomApi = {
         const rows = attendance.items.filter(a => a.date === date && a.classId === c.id)
         return { id: c.id, name: c.name, children: inClass(c.id).length, marked: rows.length, present: rows.filter(a => a.status !== 'Absent').length, invested: investments.items.filter(i => i.classId === c.id).length }
       }),
+      newChildren: students.items.filter(s => s.addedByParent && Date.now() - Date.parse(s.createdAt) < 7 * 86400000),
       investedTotal: investments.items.reduce((sum, row) => sum + row.amount, 0),
       tasks: tasks.items.map(task => ({ ...task, done: progress.items.filter(p => p.taskId === task.id).length, of: inClass(Number(task.classId)).length })),
       updates: updates.total,

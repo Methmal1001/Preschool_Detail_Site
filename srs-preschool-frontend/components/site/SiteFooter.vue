@@ -2,8 +2,8 @@
 const { settings } = useSite()
 const groups = [
   { title: 'Our school', links: [['About us', '/about'], ['Teachers and staff', '/staff'], ['Parent testimonials', '/testimonials'], ['Gallery', '/gallery']] },
-  { title: 'Learning', links: [['Children’s workbench', '/workbench'], ['Our classes', '/programs'], ['Activities', '/activities'], ['Events and notices', '/events']] },
-  { title: 'Families', links: [['Admissions', '/admissions'], ['Apply online', '/admissions/apply'], ['Track an application', '/admissions/status'], ['Parent portal', '/login']] }
+  { title: 'Learning', links: [['Our classes', '/programs'], ['Activities', '/activities'], ['Events and notices', '/events']] },
+  { title: 'Families', links: [['Admissions', '/admissions'], ['Contact us', '/contact'], ['Parent sign in', '/login']] }
 ]
 const phoneHref = computed(() => `tel:${settings.value.phone.replace(/[^\d+]/g, '')}`)
 </script>

@@ -1,4 +1,5 @@
 <script setup>
+definePageMeta({ layout: 'bench' })
 import { WordCards, WordQuiz, WordMatch, WordSpell } from '#components'
 import { publicApi } from '~/services/public.js'
 const route = useRoute()

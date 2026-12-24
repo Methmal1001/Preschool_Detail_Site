@@ -1,5 +1,6 @@
 <script setup>
 const { content, settings } = useSite()
+const { session } = useAuth()
 </script>
 
 <template>
@@ -13,8 +14,8 @@ const { content, settings } = useSite()
         <h1 class="max-w-2xl text-[2.6rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl xl:text-7xl">{{ content.heroTitle }}</h1>
         <p class="mt-6 max-w-lg text-lg text-navy-800 sm:text-xl">{{ content.heroText }}</p>
         <div class="mt-8 flex flex-wrap gap-3">
-          <UiButton to="/workbench" size="lg" variant="sun" icon="Puzzle">Open the workbench</UiButton>
-          <UiButton to="/admissions/apply" size="lg" variant="white" icon-end="ArrowRight">Apply Now</UiButton>
+          <UiButton :to="session ? homeFor(session.role) : '/login'" size="lg" variant="sun" :icon="session ? 'House' : 'User'">{{ session ? 'Go to my home' : 'Parent sign in' }}</UiButton>
+          <UiButton to="/programs" size="lg" variant="white" icon-end="ArrowRight">See our classes</UiButton>
         </div>
         <p class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 font-semibold text-navy-900">
           <span class="flex items-center gap-2"><UiIcon name="Languages" />{{ settings.medium }}</span>

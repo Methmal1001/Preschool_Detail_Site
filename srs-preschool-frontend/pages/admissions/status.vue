@@ -1,4 +1,5 @@
 <script setup>
+definePageMeta({ layout: 'bench' })
 import { admissionsApi } from '~/services/admissions.js'
 const route = useRoute()
 const { settings } = useSite()

@@ -29,12 +29,16 @@ export const publicApi = {
   /** Events, holidays and class dates between two days, as one list. */
   async calendar(from, to) {
     const query = { pageSize: 500, sort: 'date', filters: { ...published, from, before: addDays(to, 1) } }
-    const [events, entries, notices] = await Promise.all([resources.events.list(query), resources.calendar.list(query), resources.announcements.list({ ...query, filters: { ...query.filters, category: 'Holiday' } })])
+    const [events, entries, notices] = await Promise.all([resources.events.list(query), resources.calendar.list(query), resources.announcements.list(query)])
     return [
       ...events.items.map(e => ({ key: `event-${e.id}`, date: e.date, title: e.title, type: 'Special event', to: `/events/${e.slug}`, note: `${e.startTime} – ${e.endTime}, ${e.location}`, classId: 0 })),
       ...entries.items.map(e => ({ key: `entry-${e.id}`, date: e.date, title: e.title, type: e.type, note: e.note, classId: e.classId })),
-      ...notices.items.map(e => ({ key: `notice-${e.id}`, date: e.date, title: e.title, type: 'Holiday', note: e.body, classId: 0 }))
+      ...notices.items.map(e => ({ key: `notice-${e.id}`, date: e.date, title: e.title, type: e.category === 'Holiday' ? 'Holiday' : 'Announcement', note: e.body, classId: 0 }))
     ].sort((a, b) => a.date.localeCompare(b.date))
+  },
+  /** The website calendar leaves out dates that only concern one class. */
+  async siteCalendar(from, to) {
+    return (await publicApi.calendar(from, to)).filter(item => !item.key.startsWith('entry-'))
   },
   program: slug => store.find('programs', item => item.slug === slug && item.published),
   async classes() {

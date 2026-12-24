@@ -39,7 +39,8 @@ const DEPENDENTS = {
 /** Records that belong to another record and are deleted with it. */
 const OWNED = {
   students: [['attendance', 'studentId'], ['investments', 'studentId'], ['taskProgress', 'studentId']],
-  tasks: [['taskProgress', 'taskId']]
+  tasks: [['taskProgress', 'taskId']],
+  parents: [['accounts', 'parentId']]
 }
 
 async function removeSafely(name, id) {

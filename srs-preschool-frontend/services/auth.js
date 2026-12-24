@@ -18,11 +18,22 @@ export const authApi = {
     if (account.status !== 'Active') throw new ApiError('This account is inactive. Please contact the school office.', 403)
     return toSession(account)
   },
-  async register({ name, email, phone, password }) {
-    if (await store.credentials(email)) throw new ApiError('An account with this email already exists. Sign in instead.', 409, { email: 'Already registered' })
-    const hashed = await hash(email, password)
-    const parent = await resources.parents.create({ name, email, phone, address: '', relationship: 'Guardian', photoConsent: false, status: 'Active' })
-    return toSession(await resources.accounts.create({ name, email, role: 'Parent', password: hashed, parentId: parent.id, status: 'Active' }))
+  /** Teachers and administrators create every parent login. There is no public registration. */
+  async createParent({ password, ...data }) {
+    if (await store.credentials(data.email)) throw new ApiError('A login with this email already exists.', 409, { email: 'Already in use' })
+    const hashed = await hash(data.email, password)
+    const parent = await resources.parents.create(data)
+    await resources.accounts.create({ name: data.name, email: data.email, role: 'Parent', password: hashed, parentId: parent.id, status: data.status })
+    return parent
+  },
+  /** Keeps the login in step with the parent record. A password is only changed when one is typed. */
+  async updateParent(id, { password, ...data }) {
+    const parent = await resources.parents.update(id, data)
+    const account = await store.find('accounts', item => item.parentId === parent.id)
+    const change = { name: parent.name, status: parent.status, ...(password && { password: await hash(parent.email, password) }) }
+    if (account) await resources.accounts.update(account.id, change)
+    else if (password) await resources.accounts.create({ ...change, email: parent.email, role: 'Parent', parentId: parent.id })
+    return parent
   },
   async createAdmin({ password, ...data }) {
     if (await store.credentials(data.email)) throw new ApiError('An account with this email already exists.', 409, { email: 'Already in use' })

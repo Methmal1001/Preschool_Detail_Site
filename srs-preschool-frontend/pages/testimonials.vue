@@ -5,6 +5,7 @@ const { data } = await usePublicData('testimonials', async () => {
   const [items, classes] = await Promise.all([publicApi.testimonials(), publicApi.classes()])
   return { items, classes: classes.map(c => c.name) }
 })
+const { session } = useAuth()
 const sent = ref(false)
 const { values, errors, busy, validate, reset, submit } = useForm({ parentName: '', childClass: '', classConsent: false, rating: 0, review: '', consent: false }, {
   parentName: required('Tell us how to show your name.'), rating: required('Choose a rating.'), review: [required('Write a few words.'), minLength(20)], consent: required('We need your permission to publish.')
@@ -21,7 +22,8 @@ useSeo({ title: 'Parent testimonials', description: 'Read what families say abou
     </div></section>
     <section class="section bg-sky-50"><div class="wrap max-w-3xl">
       <h2 class="h-section">Share your experience</h2><p class="lead mb-8 mt-4">We read every review before it goes on the website.</p>
-      <div v-if="sent" role="status" class="rounded-4xl bg-mint-100 p-8"><h3 class="text-2xl">Thank you for your review</h3><p class="mt-2 text-lg">It will appear here once the office has approved it.</p></div>
+      <SignInCard v-if="!session" title="Sign in to write a review" />
+      <div v-else-if="sent" role="status" class="rounded-4xl bg-mint-100 p-8"><h3 class="text-2xl">Thank you for your review</h3><p class="mt-2 text-lg">It will appear here once the office has approved it.</p></div>
       <form v-else novalidate class="grid gap-5 sm:grid-cols-2" data-test="review-form" @submit.prevent="send">
         <UiField v-model="values.parentName" label="Your name, as it should appear" name="parentName" required :error="errors.parentName" />
         <UiField v-model="values.childClass" label="Child’s class" type="select" :options="data.classes" placeholder="Prefer not to say" />

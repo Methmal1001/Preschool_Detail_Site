@@ -1,7 +1,7 @@
 /** In-browser data store for Phase 1. Changes are kept in localStorage; the server only ever sees seed data. */
 import { buildSeed } from './seed.js'
 
-const PREFIX = 'srs-demo-v2:'
+const PREFIX = 'srs-demo-v3:'
 let db = null
 let dbDay = ''
 

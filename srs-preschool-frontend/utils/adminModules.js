@@ -24,7 +24,13 @@ const image = (label = 'Image') => ({ key: 'image', label, type: 'image', rules:
 const text = (key, label, extra = {}) => ({ key, label, type: 'text', rules: required(), ...extra })
 
 export const ADMIN_MODULES = {
-  dashboard: { label: 'Dashboard', icon: 'LayoutDashboard', roles: [TEACHER, ADMISSIONS, EDITOR] },
+  dashboard: { label: 'Home', icon: 'House', roles: [TEACHER, ADMISSIONS, EDITOR] },
+  announcements: {
+    label: 'Announcements', singular: 'announcement', icon: 'Megaphone', group: 'Daily work', roles: [TEACHER, EDITOR], sort: '-date',
+    columns: [{ key: 'title', label: 'Title', primary: true, sort: true }, { key: 'category', label: 'Type' }, { key: 'date', label: 'Date', type: 'date', sort: true }, { key: 'published', label: 'Visibility', type: 'published' }],
+    filters: [{ key: 'category', label: 'Type', options: ['Important', 'Holiday', 'General'] }, publishFilter],
+    fields: [text('title', 'Title', { wide: true }), { key: 'category', label: 'Type', type: 'select', options: ['Important', 'Holiday', 'General'], default: 'General' }, { key: 'date', label: 'Date', type: 'date', rules: required() }, { key: 'body', label: 'Message', type: 'textarea', rules: required(), wide: true }, { key: 'pinned', label: 'Keep at the top of the list', type: 'checkbox', default: false }, { ...published, label: 'Show to parents and on the website' }]
+  },
   attendance: { label: 'Attendance', icon: 'ClipboardCheck', group: 'Daily work', roles: [TEACHER] },
   tasks: {
     label: 'Daily tasks', singular: 'task', icon: 'ListChecks', group: 'Daily work', roles: [TEACHER, EDITOR], sort: '-date',
@@ -76,10 +82,10 @@ export const ADMIN_MODULES = {
     fields: [text('name', 'Full name'), { key: 'dateOfBirth', label: 'Date of birth', type: 'date', rules: required() }, { key: 'gender', label: 'Gender', type: 'select', options: ['Girl', 'Boy', 'Prefer not to say'], rules: required() }, { key: 'classId', label: 'Class', type: 'select', from: 'classes', rules: required() }, { key: 'parentId', label: 'Parent', type: 'select', from: 'parents', rules: required() }, { key: 'enrolledOn', label: 'Enrolled on', type: 'date', rules: required() }, { key: 'emergencyContact', label: 'Emergency phone', type: 'tel', rules: [required(), phone()] }, { key: 'status', label: 'Status', type: 'select', options: ['Active', 'Withdrawn'], default: 'Active' }, { key: 'medicalNotes', label: 'Medical notes and allergies', type: 'textarea', wide: true, hint: 'Confidential. Visible only to teachers, admissions staff and the child’s parent.' }]
   },
   parents: {
-    label: 'Parents', singular: 'parent', icon: 'Users', group: 'Families', roles: [ADMISSIONS],
+    label: 'Parent logins', singular: 'parent login', icon: 'Users', group: 'Families', roles: [ADMISSIONS, TEACHER],
     columns: [{ key: 'name', label: 'Name', sort: true, primary: true }, { key: 'email', label: 'Email' }, { key: 'phone', label: 'Phone' }, { key: 'photoConsent', label: 'Photo consent', type: 'yesno' }, { key: 'status', label: 'Status', type: 'badge' }],
     filters: [{ key: 'status', label: 'Status', options: ['Active', 'Inactive'] }, { key: 'photoConsent', label: 'Photo consent', options: [{ value: 'true', label: 'Given' }, { value: 'false', label: 'Not given' }] }],
-    fields: [text('name', 'Full name'), { key: 'relationship', label: 'Relationship', type: 'select', options: ['Mother', 'Father', 'Guardian', 'Grandparent', 'Other'], rules: required() }, { key: 'email', label: 'Email', type: 'email', rules: [required(), email()] }, { key: 'phone', label: 'Phone', type: 'tel', rules: [required(), phone()] }, { key: 'address', label: 'Address', type: 'text', wide: true }, { key: 'status', label: 'Status', type: 'select', options: ['Active', 'Inactive'], default: 'Active' }, { key: 'photoConsent', label: 'Has agreed to photos being published', type: 'checkbox', default: false, wide: true }]
+    fields: [text('name', 'Full name'), { key: 'relationship', label: 'Relationship', type: 'select', options: ['Mother', 'Father', 'Guardian', 'Grandparent', 'Other'], default: 'Mother' }, { key: 'email', label: 'Email, used to sign in', type: 'email', rules: [required(), email()], createOnly: true }, { key: 'phone', label: 'Phone', type: 'tel', rules: [required(), phone()] }, { key: 'password', label: 'Password for the parent', type: 'text', wide: true, hint: 'At least 8 characters with a letter and a number. When editing, leave it empty to keep the current password.', rules: value => value ? strongPassword()(value) : '' }, { key: 'address', label: 'Address', type: 'text', wide: true }, { key: 'status', label: 'Status', type: 'select', options: ['Active', 'Inactive'], default: 'Active' }, { key: 'photoConsent', label: 'Has agreed to photos being published', type: 'checkbox', default: false, wide: true }]
   },
   messages: {
     label: 'Contact messages', singular: 'message', icon: 'Inbox', group: 'Families', roles: [ADMISSIONS], noCreate: true, editLabel: 'Reply', editIcon: 'Send',
@@ -134,12 +140,6 @@ export const ADMIN_MODULES = {
     label: 'Gallery categories', singular: 'category', icon: 'Shapes', group: 'Website', roles: [EDITOR], resource: 'galleryCategories', sort: 'name',
     columns: [{ key: 'name', label: 'Name', primary: true, sort: true }], filters: [], fields: [text('name', 'Name', { wide: true })]
   },
-  announcements: {
-    label: 'Announcements', singular: 'announcement', icon: 'Megaphone', group: 'Website', roles: [TEACHER, EDITOR], sort: '-date',
-    columns: [{ key: 'title', label: 'Title', primary: true, sort: true }, { key: 'category', label: 'Type' }, { key: 'date', label: 'Date', type: 'date', sort: true }, { key: 'published', label: 'Visibility', type: 'published' }],
-    filters: [{ key: 'category', label: 'Type', options: ['Important', 'Holiday', 'General'] }, publishFilter],
-    fields: [text('title', 'Title', { wide: true }), { key: 'category', label: 'Type', type: 'select', options: ['Important', 'Holiday', 'General'], default: 'General' }, { key: 'date', label: 'Date', type: 'date', rules: required() }, { key: 'body', label: 'Message', type: 'textarea', rules: required(), wide: true }, { key: 'pinned', label: 'Keep at the top of the list', type: 'checkbox', default: false }, published]
-  },
   testimonials: {
     label: 'Testimonials', singular: 'testimonial', icon: 'Star', group: 'Website', roles: [EDITOR],
     columns: [{ key: 'parentName', label: 'Parent', primary: true, sort: true }, { key: 'review', label: 'Review', type: 'long' }, { key: 'rating', label: 'Rating', type: 'stars', sort: true }, { key: 'status', label: 'Status', type: 'badge' }],
@@ -160,9 +160,10 @@ export const ADMIN_MODULES = {
 export const canOpen = (role, key) => role === 'Super Admin' || !!ADMIN_MODULES[key]?.roles.includes(role) || key === 'account'
 
 export function adminMenu(role) {
-  const groups = ['', 'Daily work', 'Workbench', 'Families', 'Learning', 'Website', 'System']
+  const groups = ['', 'Daily work', 'Families', 'Workbench', 'Learning', 'Website', 'System']
   return groups.map(title => ({
     title,
+    folded: ['Learning', 'Website', 'System'].includes(title),
     items: Object.entries(ADMIN_MODULES).filter(([key, m]) => (m.group || '') === title && canOpen(role, key))
       .map(([key, m]) => ({ label: m.label, icon: m.icon, to: key === 'dashboard' ? '/admin' : `/admin/${key}` }))
   })).filter(group => group.items.length)

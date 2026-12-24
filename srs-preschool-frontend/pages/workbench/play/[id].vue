@@ -1,4 +1,5 @@
 <script setup>
+definePageMeta({ layout: 'bench' })
 import { publicApi } from '~/services/public.js'
 const route = useRoute()
 const { addStars, start } = useWorkbench()

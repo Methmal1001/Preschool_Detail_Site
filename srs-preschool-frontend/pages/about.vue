@@ -1,6 +1,11 @@
 <script setup>
+import { publicApi } from '~/services/public.js'
 const { content } = useSite()
 useSeo({ title: 'About us', description: 'Our story, vision, values, educational philosophy and safety standards at SRS Preschool.' })
+const { data: programs } = await usePublicData('about-programs', () => publicApi.programs())
+const facilities = computed(() => [...new Set(programs.value.flatMap(p => p.facilities))])
+const looks = [['Heart', 'blush'], ['Languages', 'sky'], ['Puzzle', 'mint'], ['MessageCircle', 'lav'], ['Star', 'sun']]
+const reasons = computed(() => splitLines(content.value.reasons).map(([title, text = ''], i) => ({ title, text, icon: looks[i % 5][0], tone: looks[i % 5][1] })))
 const tones = ['blush', 'sun', 'sky', 'mint', 'lav']
 const values = computed(() => splitLines(content.value.values).map(([name, text = ''], i) => [name, text, tones[i % 5]]))
 const safetyIcons = ['ShieldCheck', 'Heart', 'Utensils', 'Users', 'Sparkles', 'Images']
@@ -31,6 +36,26 @@ const achievements = computed(() => splitLines(content.value.stats))
         <div v-reveal><h2 class="text-3xl">How we support development</h2><p class="lead mt-3">{{ content.development }}</p></div>
       </div>
     </div></section>
+    <GrowthPath />
+    <section class="section">
+      <div class="wrap grid gap-14 lg:grid-cols-[1fr_1.35fr] lg:gap-20">
+        <div v-reveal>
+          <h2 class="h-section">Why choose SRS Preschool?</h2>
+          <p class="lead mt-4">Because the small things are the big things when you are three.</p>
+          <h3 class="mt-10 text-xl">On site for the children</h3>
+          <ul class="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 xs:grid-cols-2">
+            <li v-for="item in facilities" :key="item" class="flex items-center gap-3 font-semibold text-navy-900"><UiIcon name="CircleCheck" class="text-mint-600" />{{ item }}</li>
+          </ul>
+        </div>
+        <ul class="grid gap-5 sm:grid-cols-2">
+          <li v-for="(reason, i) in reasons" :key="reason.title" v-reveal="i * 80" class="rounded-4xl p-7" :class="[themeOf(reason.tone).soft, i % 2 ? 'sm:translate-y-8' : '']">
+            <span class="grid h-14 w-14 place-items-center rounded-full text-navy-900" :class="themeOf(reason.tone).strong"><UiIcon :name="reason.icon" :size="26" /></span>
+            <h3 class="mt-5 text-2xl">{{ reason.title }}</h3>
+            <p class="mt-2">{{ reason.text }}</p>
+          </li>
+        </ul>
+      </div>
+    </section>
     <section class="section bg-mint-100"><div class="wrap">
       <SectionHeading title="Safety and care standards" text="The checks we run so that you can go to work without worrying." />
       <ul class="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3"><li v-for="([icon, title, text], i) in safety" :key="title" v-reveal="i * 60" class="flex gap-4"><span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white text-mint-600"><UiIcon :name="icon" :size="24" /></span><div><h3 class="text-xl">{{ title }}</h3><p class="mt-1">{{ text }}</p></div></li></ul>

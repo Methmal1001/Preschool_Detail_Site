@@ -5,7 +5,7 @@ const { data } = await usePublicData('admissions', async () => {
   const [programs, classes] = await Promise.all([publicApi.programs(), publicApi.classes()])
   return { programs, classes }
 })
-useSeo({ title: 'Admissions', description: 'Requirements, steps, available classes and the online application form for SRS Preschool.' })
+useSeo({ title: 'Admissions', description: 'How to join, what to bring and the classes for SRS Preschool.' })
 const { content } = useSite()
 const steps = computed(() => splitLines(content.value.steps))
 const requirements = computed(() => content.value.requirements)
@@ -16,8 +16,8 @@ const programOf = id => data.value.programs.find(p => p.id === Number(id))
 <template>
   <div>
     <PageHero title="Joining SRS Preschool" :text="settings.admissionsOpen ? `Applications for ${settings.intake} are open.` : 'Applications are closed at the moment.'" image="/images/apple-desk" alt="A red apple on books beside ABC wooden blocks" tone="sun">
-      <UiButton v-if="settings.admissionsOpen" to="/admissions/apply" size="lg" icon-end="ArrowRight">Start an application</UiButton>
-      <UiButton to="/admissions/status" size="lg" variant="white">Track an application</UiButton>
+      <UiButton :href="`tel:${settings.phone.replace(/[^\d+]/g, '')}`" size="lg" icon="Phone">Call us</UiButton>
+      <UiButton to="/contact" size="lg" variant="white">Find us</UiButton>
     </PageHero>
     <section class="section !pt-10"><div class="wrap">
       <SectionHeading title="How it works" />

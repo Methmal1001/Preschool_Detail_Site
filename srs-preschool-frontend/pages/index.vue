@@ -1,45 +1,17 @@
 <script setup>
 import { publicApi } from '~/services/public.js'
 
-const { content } = useSite()
 const { data } = await usePublicData('home', async () => {
-  const [programs, activities, events, announcements, gallery, staff, testimonials, bench] = await Promise.all([
-    publicApi.programs(), publicApi.activities(), publicApi.upcomingEvents(3), publicApi.announcements(3), publicApi.gallery(), publicApi.staff(), publicApi.testimonials(), publicApi.workbench()
-  ])
-  return { bench, programs, activities: activities.slice(0, 5), events, announcements, photos: gallery.items.filter(i => i.type === 'image').slice(0, 7), staff: staff.slice(0, 4), testimonials }
+  const [programs, gallery, staff, bench] = await Promise.all([publicApi.programs(), publicApi.gallery(), publicApi.staff(), publicApi.workbench()])
+  return { programs, photos: gallery.items.filter(i => i.type === 'image').slice(0, 7), staff: staff.slice(0, 4), bench: { words: bench.words, play: bench.play } }
 })
 const photo = ref(-1)
-useSeo({ title: 'Sinhala medium preschool and children’s workbench', description: 'A Sinhala medium preschool with two classes, four teachers and a daily workbench where children learn, practise English and play.' })
-
-const looks = [['Heart', 'blush'], ['Languages', 'sky'], ['Puzzle', 'mint'], ['MessageCircle', 'lav'], ['Star', 'sun']]
-const reasons = computed(() => splitLines(content.value.reasons).map(([title, text = ''], i) => ({ title, text, icon: looks[i % 5][0], tone: looks[i % 5][1] })))
-const facilities = computed(() => [...new Set(data.value.programs.flatMap(p => p.facilities))])
+useSeo({ title: 'Sinhala medium preschool', description: 'A Sinhala medium preschool with two classes, four teachers and a daily workbench where children learn, practise English and play.' })
 </script>
 
 <template>
   <div>
     <HomeHero />
-
-    <WorkbenchTeaser :words="data.bench.words" :play="data.bench.play" :tasks="data.bench.tasks" />
-
-    <section class="pb-16 sm:pb-20 lg:pb-28">
-      <div class="wrap grid items-center gap-14 lg:grid-cols-2 lg:gap-20">
-        <div v-reveal class="relative mx-auto grid w-full max-w-xl grid-cols-[1.25fr_1fr] items-end gap-4">
-          <AppImage src="/images/camera-play" alt="A child playing with a toy camera in a bright classroom" class="arch aspect-[3/4] w-full" />
-          <div class="grid gap-4">
-            <span class="ml-auto h-20 w-20 rounded-full bg-sun-300 sm:h-28 sm:w-28" aria-hidden="true" />
-            <AppImage src="/images/picture-blocks" alt="A stack of picture blocks" class="aspect-square w-full rounded-4xl" />
-          </div>
-        </div>
-        <div v-reveal="100">
-          <h2 class="h-section">{{ content.introTitle }}</h2>
-          <p class="lead mt-5">{{ content.introText }}</p>
-          <UiButton to="/about" class="mt-7" variant="outline" icon-end="ArrowRight">More about our school</UiButton>
-        </div>
-      </div>
-    </section>
-
-    <GrowthPath />
 
     <section class="section">
       <div class="wrap">
@@ -50,56 +22,13 @@ const facilities = computed(() => [...new Set(data.value.programs.flatMap(p => p
       </div>
     </section>
 
+    <section class="section bg-sky-50"><div class="wrap"><SectionHeading title="School calendar" text="Holidays, special events and news from the teachers." to="/events" link-label="All events" /><MonthCalendar :source="publicApi.siteCalendar" /></div></section>
+
+    <WorkbenchTeaser :words="data.bench.words" :play="data.bench.play" />
+
     <DayAtSchool />
 
     <section class="section">
-      <div class="wrap grid gap-14 lg:grid-cols-[1fr_1.35fr] lg:gap-20">
-        <div v-reveal>
-          <h2 class="h-section">Why choose SRS Preschool?</h2>
-          <p class="lead mt-4">Because the small things are the big things when you are three.</p>
-          <h3 class="mt-10 text-xl">On site for the children</h3>
-          <ul class="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 xs:grid-cols-2">
-            <li v-for="item in facilities" :key="item" class="flex items-center gap-3 font-semibold text-navy-900"><UiIcon name="CircleCheck" class="text-mint-600" />{{ item }}</li>
-          </ul>
-        </div>
-        <ul class="grid gap-5 sm:grid-cols-2">
-          <li v-for="(reason, i) in reasons" :key="reason.title" v-reveal="i * 80" class="rounded-4xl p-7" :class="[themeOf(reason.tone).soft, i % 2 ? 'sm:translate-y-8' : '']">
-            <span class="grid h-14 w-14 place-items-center rounded-full text-navy-900" :class="themeOf(reason.tone).strong"><UiIcon :name="reason.icon" :size="26" /></span>
-            <h3 class="mt-5 text-2xl">{{ reason.title }}</h3>
-            <p class="mt-2">{{ reason.text }}</p>
-          </li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="section bg-sun-50">
-      <div class="wrap">
-        <SectionHeading title="Busy hands, happy days" text="A few of the things children ask to do again tomorrow." to="/activities" link-label="All activities" />
-        <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:grid-rows-2">
-          <li v-for="(activity, i) in data.activities" :key="activity.id" v-reveal="i * 70" :class="{ 'sm:col-span-2 lg:row-span-2': i === 0 }">
-            <NuxtLink :to="{ path: '/activities', query: { open: activity.id } }" class="group relative block h-full min-h-60 overflow-hidden rounded-4xl">
-              <AppImage :src="activity.image" alt="" class="absolute inset-0 h-full w-full transition duration-700 group-hover:scale-105" />
-              <span class="absolute inset-x-3 bottom-3 rounded-3xl bg-white px-5 py-4"><span class="block font-display text-xl font-bold text-navy-900">{{ activity.title }}</span><span v-if="i === 0" class="mt-1 block text-navy-700">{{ activity.summary }}</span></span>
-            </NuxtLink>
-          </li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="wrap">
-        <SectionHeading title="Coming up at school" to="/events" link-label="Full calendar" sample />
-        <div class="grid gap-10 xl:grid-cols-[2fr_1fr]">
-          <ul v-if="data.events.length" class="grid gap-6 self-start md:grid-cols-3">
-            <li v-for="(event, i) in data.events" :key="event.id" v-reveal="i * 100"><EventCard :event="event" :tone="THEME_KEYS[i]" /></li>
-          </ul>
-          <UiEmpty v-else icon="Calendar" title="No events planned yet" text="New dates are added at the start of each term." />
-          <div v-reveal="150" class="rounded-4xl bg-sky-50 p-7"><h3 class="mb-5 text-2xl">Notices</h3><AnnouncementList :items="data.announcements" /></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="pb-16 sm:pb-20 lg:pb-28">
       <div class="wrap">
         <SectionHeading title="Little moments, big smiles" to="/gallery" link-label="Open the gallery" />
         <ul class="grid auto-rows-[9rem] grid-cols-2 gap-3 sm:auto-rows-[12rem] sm:gap-4 lg:auto-rows-[14rem] lg:grid-cols-4">
@@ -117,8 +46,6 @@ const facilities = computed(() => [...new Set(data.value.programs.flatMap(p => p
         <ul class="grid grid-cols-1 gap-x-6 gap-y-10 xs:grid-cols-2 lg:grid-cols-4"><li v-for="(person, i) in data.staff" :key="person.id" v-reveal="i * 90"><StaffCard :person="person" /></li></ul>
       </div>
     </section>
-
-    <TestimonialSlider :items="data.testimonials" />
 
     <div class="pt-16 sm:pt-20 lg:pt-28"><ApplyBanner /></div>
 

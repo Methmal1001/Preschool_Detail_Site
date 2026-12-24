@@ -1,4 +1,5 @@
 <script setup>
+definePageMeta({ layout: 'bench' })
 import { publicApi } from '~/services/public.js'
 import { admissionsApi } from '~/services/admissions.js'
 import { createPortalApi } from '~/services/portal.js'

@@ -11,7 +11,7 @@ const entered = computed(() => rows.value.filter(row => row.amount !== '').lengt
 
 <template>
   <div>
-    <DashTitle title="Weekly investment" text="Type the amount each child brought. Money is handed over at the preschool, never online."><UiButton size="lg" :busy="busy" :disabled="!dirty" icon="Check" data-test="save-sheet" @click="sheet.submit">Save amounts</UiButton></DashTitle>
+    <DashTitle title="Weekly investment" text="Type the amount each child brought. Money is handed over at the preschool, never online."><UiButton size="lg" :busy="busy" :disabled="!dirty" icon="Check" class="!hidden lg:!inline-flex" data-test="save-sheet" @click="sheet.submit">Save amounts</UiButton></DashTitle>
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
       <ClassTabs :classes="classes" :model-value="classId" @choose="id => sheet.go({ classId: id })" />
       <div class="flex items-center gap-1"><button type="button" class="icon-btn bg-white" aria-label="Previous week" @click="sheet.go({ period: addDays(period, -7) })"><UiIcon name="ChevronLeft" /></button><p class="min-w-44 text-center font-semibold text-navy-900" data-test="week">{{ period === thisWeek ? 'This week' : 'Week of' }}<span class="block text-sm font-normal">{{ formatDate(period) }}</span></p><button type="button" class="icon-btn bg-white disabled:opacity-30" aria-label="Next week" :disabled="period >= thisWeek" @click="sheet.go({ period: addDays(period, 7) })"><UiIcon name="ChevronRight" /></button></div>
@@ -27,5 +27,6 @@ const entered = computed(() => rows.value.filter(row => row.amount !== '').lengt
         </li>
       </ul>
     </section>
+    <SaveBar :show="dirty" :busy="busy" label="Save amounts" @save="sheet.submit" />
   </div>
 </template>
