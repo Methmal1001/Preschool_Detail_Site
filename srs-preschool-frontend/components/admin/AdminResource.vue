@@ -5,6 +5,8 @@ import { authApi } from '~/services/auth.js'
 const props = defineProps({ moduleKey: { type: String, required: true } })
 const mod = ADMIN_MODULES[props.moduleKey]
 const resource = resources[mod.resource || props.moduleKey]
+const emit = defineEmits(['changed'])
+const route = useRoute()
 const toast = useToast()
 const { confirm } = useConfirm()
 const { session } = useAuth()
@@ -13,28 +15,35 @@ const { search, filters, page, result, loading, failure } = table
 
 // Names for related records, used by table cells, filters and select fields.
 const LOOKUP_SOURCE = { classId: 'classes', parentId: 'parents', programId: 'programs', teacherId: 'staff', categoryId: 'galleryCategories' }
+const listAll = async key => (await resources[key].list({ pageSize: 1000, sort: 'id' })).items
+const lookupOf = async (key) => {
+  if (key !== 'link') return (await listAll(LOOKUP_SOURCE[key])).map(item => ({ value: item.id, label: item.name || item.title }))
+  const [words, play] = await Promise.all([listAll('wordSets'), listAll('playActivities')])
+  return [...words.map(w => ({ value: `word-${w.id}`, label: `Words: ${w.title}` })), ...play.map(p => ({ value: `play-${p.id}`, label: `${p.type}: ${p.title}` }))]
+}
 const lookups = ref({})
 const lookupKeys = [...new Set([...mod.columns.filter(c => c.type === 'ref').map(c => c.key), ...mod.fields.filter(f => f.from).map(f => f.key)])]
 const loadLookups = async () => {
-  const lists = await Promise.all(lookupKeys.map(key => resources[LOOKUP_SOURCE[key]].list({ pageSize: 1000, sort: 'id' })))
-  lookups.value = Object.fromEntries(lookupKeys.map((key, i) => [key, lists[i].items.map(item => ({ value: item.id, label: item.name || item.title }))]))
+  const lists = await Promise.all(lookupKeys.map(lookupOf))
+  lookups.value = Object.fromEntries(lookupKeys.map((key, i) => [key, lists[i]]))
 }
-onMounted(loadLookups)
+onMounted(async () => { await loadLookups(); if (route.query.new) openForm() })
 const toolbarFilters = computed(() => mod.filters.map(f => f.from ? { ...f, options: lookups.value[f.key] || [] } : f))
 
 // Create and edit
 const editing = ref(null)
 const formOpen = ref(false)
-const blank = Object.fromEntries(mod.fields.map(f => [f.key, f.default ?? (f.type === 'list' ? [] : f.type === 'checkbox' ? false : '')]))
+const blank = Object.fromEntries(mod.fields.map(f => [f.key, f.default ?? (f.type === 'list' ? [] : f.type === 'checkbox' ? false : f.type === 'date' && mod.group === 'Daily work' ? schoolToday() : '')]))
 const activeFields = computed(() => mod.fields.filter(f => (!f.createOnly || !editing.value) && (!f.when || f.when(values))))
 const { values, errors, busy, validate, reset, submit } = useForm(blank, Object.fromEntries(mod.fields.filter(f => f.rules).map(f => [f.key, f.rules])))
 const optionsOf = field => field.from ? [field.first, ...(lookups.value[field.key] || [])].filter(Boolean) : field.options
 const isRequired = field => [].concat(field.rules || []).some(rule => rule('', values))
 
-function openForm(row = null) {
+function openForm(row = null, preset = {}) {
   viewing.value = null
   editing.value = row
   reset()
+  Object.assign(values, preset)
   if (row) {
     const source = mod.open ? mod.open(row) : row
     mod.fields.forEach((f) => { if (source[f.key] !== undefined) values[f.key] = structuredClone(toRaw(source[f.key])) })
@@ -55,8 +64,10 @@ const save = () => {
     formOpen.value = false
     toast.success(editing.value ? 'Your changes are saved.' : `The ${mod.singular} was added.`)
     await table.load()
+    emit('changed')
   })
 }
+defineExpose({ create: preset => openForm(null, preset) })
 
 // View
 const viewing = ref(null)
@@ -72,13 +83,13 @@ const detailRows = computed(() => {
   const extra = (mod.details || []).map(([key, label]) => ({ key, label }))
   const known = [...mod.columns.slice(1), ...extra]
   const rest = mod.fields.filter(f => !['password', 'image'].includes(f.type) && f.key !== mod.columns[0].key && !known.some(c => c.key === f.key))
-  return [...known.map(c => ({ ...c, type: c.type === 'long' ? 'text' : c.type })), ...rest.map(f => ({ key: f.key, label: f.label, type: f.type === 'date' ? 'date' : f.type === 'checkbox' ? 'bool' : f.type }))]
+  return [...known.map(c => ({ ...c, type: c.type === 'long' ? 'text' : c.type })), ...rest.map(f => ({ key: f.key, label: f.label, empty: f.first?.label, type: f.from ? 'ref' : f.type === 'date' ? 'date' : f.type === 'checkbox' ? 'bool' : f.type }))]
 })
 const plain = (row, item) => item.type === 'bool' ? (row[item.key] ? 'Yes' : 'No') : Array.isArray(row[item.key]) ? row[item.key].join(', ') : row[item.key]
 
 // Row actions
 async function run(task, message) {
-  try { await task(); toast.success(message); await table.load() } catch (error) { toast.error(error.message) }
+  try { await task(); toast.success(message); await table.load(); emit('changed') } catch (error) { toast.error(error.message) }
 }
 const canToggle = mod.columns.some(c => c.type === 'published')
 function togglePublish(row) {
@@ -96,6 +107,7 @@ async function remove(row) {
 <template>
   <div>
     <DashTitle :title="mod.label"><UiButton v-if="!mod.noCreate" icon="Plus" data-test="add" @click="openForm()">Add {{ mod.singular }}</UiButton></DashTitle>
+    <slot name="top" />
     <section class="panel">
       <AdminToolbar v-model:search="search" :filters="toolbarFilters" :values="filters" :filtered="table.filtered.value" :label="mod.label" @clear="table.clear" />
       <div v-if="failure" class="p-5"><UiEmpty icon="CircleAlert" title="This list could not be loaded" :text="failure"><UiButton @click="table.load">Try again</UiButton></UiEmpty></div>
@@ -123,7 +135,7 @@ async function remove(row) {
       <form id="resource-form" novalidate class="grid gap-5 sm:grid-cols-2" @submit.prevent="save">
         <template v-for="field in activeFields" :key="field.key">
           <ImageField v-if="field.type === 'image'" v-model="values[field.key]" :label="field.label" :hint="field.hint" :error="errors[field.key]" :upload-only="field.uploadOnly" :required="isRequired(field)" class="sm:col-span-2" />
-          <UiField v-else v-model="values[field.key]" :name="field.key" :label="field.label" :type="field.type" :options="optionsOf(field)" :hint="field.hint" :placeholder="field.placeholder" :required="isRequired(field)" :error="errors[field.key]" :class="{ 'sm:col-span-2': field.wide }" />
+          <UiField v-else v-model="values[field.key]" :name="field.key" :label="field.label" :type="field.type" :options="optionsOf(field)" :hint="field.hint" :rows="field.rows" :placeholder="field.placeholder" :required="isRequired(field)" :error="errors[field.key]" :class="{ 'sm:col-span-2': field.wide }" />
         </template>
       </form>
       <template #footer><UiButton variant="ghost" @click="formOpen = false">Cancel</UiButton><UiButton type="submit" form="resource-form" :busy="busy" data-test="save">Save</UiButton></template>

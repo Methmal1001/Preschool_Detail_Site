@@ -3,31 +3,26 @@ import { publicApi } from '~/services/public.js'
 
 const { content } = useSite()
 const { data } = await usePublicData('home', async () => {
-  const [programs, activities, events, announcements, gallery, staff, testimonials] = await Promise.all([
-    publicApi.programs(), publicApi.activities(), publicApi.upcomingEvents(3), publicApi.announcements(3), publicApi.gallery(), publicApi.staff(), publicApi.testimonials()
+  const [programs, activities, events, announcements, gallery, staff, testimonials, bench] = await Promise.all([
+    publicApi.programs(), publicApi.activities(), publicApi.upcomingEvents(3), publicApi.announcements(3), publicApi.gallery(), publicApi.staff(), publicApi.testimonials(), publicApi.workbench()
   ])
-  return { programs, activities: activities.slice(0, 5), events, announcements, photos: gallery.items.filter(i => i.type === 'image').slice(0, 7), staff: staff.slice(0, 4), testimonials }
+  return { bench, programs, activities: activities.slice(0, 5), events, announcements, photos: gallery.items.filter(i => i.type === 'image').slice(0, 7), staff: staff.slice(0, 4), testimonials }
 })
 const photo = ref(-1)
-useSeo({ title: 'Joyful early learning for ages 2 to 6', description: 'SRS Preschool is a warm, safe place for children aged two to six to explore, create, learn and grow. See our programs and apply online.' })
+useSeo({ title: 'Sinhala medium preschool and children’s workbench', description: 'A Sinhala medium preschool with two classes, four teachers and a daily workbench where children learn, practise English and play.' })
 
-const reasons = [
-  { icon: 'ShieldCheck', title: 'Safe by design', text: 'Secure gates, named pick-up cards and first-aid trained staff in every session.', tone: 'sky' },
-  { icon: 'Heart', title: 'Teachers who know your child', text: 'Small groups with the same faces each day, so nothing gets missed.', tone: 'blush' },
-  { icon: 'Trees', title: 'Outdoors every day', text: 'A shaded playground and a kitchen garden that the children look after.', tone: 'mint' },
-  { icon: 'MessageCircle', title: 'You stay in the picture', text: 'Class updates, notices and events in one private parent portal.', tone: 'lav' }
-]
-const facilities = [
-  { icon: 'BookOpen', label: 'Reading corner' }, { icon: 'Palette', label: 'Art studio' }, { icon: 'Sprout', label: 'Kitchen garden' },
-  { icon: 'Music', label: 'Music room' }, { icon: 'Moon', label: 'Rest area' }, { icon: 'Utensils', label: 'Healthy snacks' }
-]
+const looks = [['Heart', 'blush'], ['Languages', 'sky'], ['Puzzle', 'mint'], ['MessageCircle', 'lav'], ['Star', 'sun']]
+const reasons = computed(() => splitLines(content.value.reasons).map(([title, text = ''], i) => ({ title, text, icon: looks[i % 5][0], tone: looks[i % 5][1] })))
+const facilities = computed(() => [...new Set(data.value.programs.flatMap(p => p.facilities))])
 </script>
 
 <template>
   <div>
     <HomeHero />
 
-    <section class="section">
+    <WorkbenchTeaser :words="data.bench.words" :play="data.bench.play" :tasks="data.bench.tasks" />
+
+    <section class="pb-16 sm:pb-20 lg:pb-28">
       <div class="wrap grid items-center gap-14 lg:grid-cols-2 lg:gap-20">
         <div v-reveal class="relative mx-auto grid w-full max-w-xl grid-cols-[1.25fr_1fr] items-end gap-4">
           <AppImage src="/images/camera-play" alt="A child playing with a toy camera in a bright classroom" class="arch aspect-[3/4] w-full" />
@@ -48,12 +43,9 @@ const facilities = [
 
     <section class="section">
       <div class="wrap">
-        <SectionHeading title="A program for every little stage" text="From first goodbyes to first words on paper." to="/programs" link-label="All programs" />
-        <ul class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          <li v-for="(program, i) in data.programs.slice(0, 3)" :key="program.id" v-reveal="i * 100"><ProgramCard :program="program" /></li>
-        </ul>
-        <ul class="mt-6 flex flex-wrap gap-3">
-          <li v-for="program in data.programs.slice(3)" :key="program.id"><NuxtLink :to="`/programs/${program.slug}`" class="inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-display text-lg font-semibold text-navy-900 transition hover:-translate-y-0.5" :class="themeOf(program.color).mid">{{ program.title }}<UiIcon name="ArrowRight" :size="17" /></NuxtLink></li>
+        <SectionHeading title="Two happy classes" text="8.30 to 11.30 every weekday morning, in Sinhala, with English practice every day." to="/programs" link-label="Both classes" />
+        <ul class="grid gap-6 md:grid-cols-2">
+          <li v-for="(program, i) in data.programs" :key="program.id" v-reveal="i * 100"><ProgramCard :program="program" /></li>
         </ul>
       </div>
     </section>
@@ -67,7 +59,7 @@ const facilities = [
           <p class="lead mt-4">Because the small things are the big things when you are three.</p>
           <h3 class="mt-10 text-xl">On site for the children</h3>
           <ul class="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 xs:grid-cols-2">
-            <li v-for="item in facilities" :key="item.label" class="flex items-center gap-3 font-semibold text-navy-900"><UiIcon :name="item.icon" class="text-mint-600" />{{ item.label }}</li>
+            <li v-for="item in facilities" :key="item" class="flex items-center gap-3 font-semibold text-navy-900"><UiIcon name="CircleCheck" class="text-mint-600" />{{ item }}</li>
           </ul>
         </div>
         <ul class="grid gap-5 sm:grid-cols-2">

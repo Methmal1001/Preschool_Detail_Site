@@ -1,8 +1,9 @@
 import { resources } from './resources.js'
+import { schoolToday } from '../utils/schoolTime.js'
 
 export async function getDashboard() {
   const all = { pageSize: 5000 }
-  const today = new Date().toISOString().slice(0, 10)
+  const today = schoolToday()
   const [admissions, parents, programs, events, messages] = await Promise.all([
     resources.admissions.list(all), resources.parents.list(all), resources.programs.list({ ...all, filters: { published: true } }),
     resources.events.list({ ...all, sort: 'date', filters: { from: today, published: true } }), resources.messages.list(all)

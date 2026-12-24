@@ -1,12 +1,15 @@
 export default defineNuxtConfig({
   compatibilityDate: '2026-01-01',
   srcDir: '.',
+  buildDir: process.env.SRS_BUILD_DIR || '.nuxt', // lets a build run beside the dev server
   devtools: { enabled: false },
   modules: ['@nuxtjs/tailwindcss'],
   components: [{ path: '~/components', pathPrefix: false }],
   css: [
     '@fontsource-variable/gabarito/index.css',
     '@fontsource-variable/figtree/index.css',
+    '@fontsource-variable/noto-sans-sinhala/index.css',
+    '~/assets/css/tokens.css',
     '~/assets/css/main.css'
   ],
   tailwindcss: { cssPath: false, viewer: false },
@@ -32,7 +35,10 @@ export default defineNuxtConfig({
   },
   nitro: { compressPublicAssets: true },
   app: {
+    pageTransition: { name: 'page', mode: 'out-in' },
     head: {
+      // Sets day or night before the first paint, so the page never flashes the wrong theme.
+      script: [{ innerHTML: "(function(){var m=(document.cookie.match(/(?:^|; )srs_theme=(\\w+)/)||[])[1],d=new Date(),t=d.getHours()*60+d.getMinutes();document.documentElement.classList.toggle('dark',m==='dark'||(m!=='light'&&(t<390||t>=1020)))})()", tagPosition: 'head' }],
       htmlAttrs: { lang: 'en' },
       titleTemplate: '%s',
       link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],

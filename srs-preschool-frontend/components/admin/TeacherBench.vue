@@ -1,0 +1,58 @@
+<script setup>
+import { classroomApi } from '~/services/classroom.js'
+/** The teacher's morning: school clock, what still needs doing, and one-tap shortcuts. */
+const { settings } = useSite()
+const { session } = useAuth()
+const { data } = await useAsyncData('teacher-today', () => classroomApi.today())
+const now = ref(minutesNow())
+let timer
+onMounted(() => { timer = setInterval(() => { now.value = minutesNow() }, 10000) })
+onBeforeUnmount(() => clearInterval(timer))
+const today = schoolToday()
+const start = computed(() => toMinutes(settings.value.schoolStart))
+const end = computed(() => toMinutes(settings.value.schoolEnd))
+const progress = computed(() => Math.min(100, Math.max(0, (now.value - start.value) / (end.value - start.value) * 100)))
+const clock = computed(() => formatTime(`${Math.floor(now.value / 60)}:${now.value % 60}`))
+const state = computed(() => {
+  if (isWeekend(today)) return 'No school today. Enjoy your weekend!'
+  if (now.value < start.value) return `School starts in ${spell(start.value - now.value)}`
+  if (now.value < end.value) return `${spell(end.value - now.value)} until home time`
+  return 'School is over for today'
+})
+const spell = minutes => minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} hr ${minutes % 60} min`
+const greeting = computed(() => now.value < 720 ? 'Good morning' : now.value < 1020 ? 'Good afternoon' : 'Good evening')
+const jobs = computed(() => [
+  ...(isWeekend(today) ? [] : data.value.classes.map(c => ({ label: `Attendance, ${c.name}`, info: c.marked ? `${c.present} of ${c.children} are here` : 'Not marked yet', done: c.children > 0 && c.marked >= c.children, to: { path: '/admin/attendance', query: { class: c.id } }, icon: 'ClipboardCheck' }))),
+  { label: 'Daily tasks for children', info: data.value.tasks.length ? `${data.value.tasks.length} on the workbench` : 'No tasks for today', done: !!data.value.tasks.length, to: '/admin/tasks', icon: 'ListChecks' },
+  { label: 'Daily update for parents', info: data.value.updates ? `${data.value.updates} shared today` : 'Nothing shared yet', done: !!data.value.updates, to: '/admin/updates', icon: 'Newspaper' },
+  ...data.value.classes.map(c => ({ label: `Weekly investment, ${c.name}`, info: `${c.invested} of ${c.children} entered this week`, done: c.children > 0 && c.invested >= c.children, to: { path: '/admin/investments', query: { class: c.id } }, icon: 'PiggyBank' }))
+])
+const finished = computed(() => jobs.value.filter(j => j.done).length)
+const quick = [['New task', 'tasks', 'ListChecks'], ['New update', 'updates', 'Newspaper'], ['Calendar entry', 'calendar', 'Calendar'], ['Special event', 'events', 'PartyPopper'], ['Word set', 'words', 'Languages'], ['Play activity', 'play', 'Puzzle']]
+</script>
+
+<template>
+  <div data-test="teacher-bench">
+    <section class="relative isolate overflow-hidden rounded-5xl"><BenchWindow />
+      <div class="p-6 pb-24 sm:p-10 sm:pb-28">
+        <h1 class="text-3xl sm:text-4xl">{{ greeting }}, {{ session?.name.split(' ')[0] }}</h1><p class="mt-1 text-lg">{{ formatLongDate(today) }}</p>
+        <p class="mt-6 font-display text-5xl font-extrabold tabular-nums text-navy-900 sm:text-6xl">{{ clock }}</p>
+        <div class="mt-4 max-w-md"><div class="h-4 overflow-hidden rounded-full bg-white"><div class="h-full rounded-full bg-sun-400 transition-all duration-1000" :style="{ width: `${isWeekend(today) ? 0 : progress}%` }" /></div><div class="mt-1.5 flex justify-between text-sm font-semibold text-navy-900"><span>{{ formatTime(settings.schoolStart) }}</span><span>{{ state }}</span><span>{{ formatTime(settings.schoolEnd) }}</span></div></div>
+      </div>
+    </section>
+    <div class="relative z-10 -mt-14 px-3 sm:px-6"><ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6"><li v-for="([label, key, icon], i) in quick" :key="key"><NuxtLink :to="{ path: `/admin/${key}`, query: { new: 1 } }" class="tile group flex h-full min-h-28 flex-col justify-between p-4 font-display text-lg font-bold leading-tight text-navy-900" :class="themeAt(i).strong"><span class="flex justify-between"><UiIcon :name="icon" :size="28" class="wiggle" /><UiIcon name="Plus" /></span>{{ label }}</NuxtLink></li></ul></div>
+    <div class="mt-7 grid gap-6 xl:grid-cols-[1.3fr_1fr]">
+      <section class="panel p-6"><div class="mb-4 flex items-center justify-between"><h2 class="text-2xl">To do today</h2><p class="font-display text-xl font-bold text-navy-900">{{ finished }}/{{ jobs.length }}</p></div>
+        <ul class="space-y-2" data-test="jobs"><li v-for="job in jobs" :key="job.label"><NuxtLink :to="job.to" class="flex items-center gap-4 rounded-3xl p-3 transition hover:translate-x-1 hover:bg-sky-100" :class="job.done ? '' : 'bg-sky-50'"><span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-navy-900" :class="job.done ? 'scope-light bg-mint-300' : 'bg-white'"><UiIcon :name="job.done ? 'Check' : job.icon" /></span><span class="min-w-0 flex-1"><span class="block font-semibold text-navy-900">{{ job.label }}</span>{{ job.info }}</span><UiIcon name="ChevronRight" /></NuxtLink></li></ul>
+      </section>
+      <div class="space-y-6">
+        <section class="panel p-6"><h2 class="text-2xl">Children at school</h2><p class="mb-4">Last five school days</p><ColumnChart :items="data.attendanceDays" unit="children" /></section>
+        <section class="scope-light flex items-center gap-4 rounded-3xl bg-sun-300 p-6 text-navy-900"><UiIcon name="PiggyBank" :size="40" /><p><span class="block font-display text-3xl font-extrabold">{{ formatMoney(data.investedTotal) }}</span>invested by the children this week</p></section>
+      </div>
+    </div>
+    <section class="panel mt-6 p-6"><div class="mb-4 flex items-center justify-between gap-3"><h2 class="text-2xl">Tasks on the workbench</h2><NuxtLink to="/workbench" class="link">Open the workbench</NuxtLink></div>
+      <ul v-if="data.tasks.length" class="grid gap-4 md:grid-cols-2"><li v-for="task in data.tasks" :key="task.id" class="rounded-3xl bg-sky-50 p-4"><p class="flex justify-between gap-3 font-semibold text-navy-900"><span>{{ task.title }}</span><span>{{ task.done }}/{{ task.of }}</span></p><div class="mt-2 h-3 overflow-hidden rounded-full bg-white"><div class="h-full rounded-full bg-mint-400" :style="{ width: `${task.of ? Math.min(100, task.done / task.of * 100) : 0}%` }" /></div></li></ul>
+      <UiEmpty v-else icon="ListChecks" title="No tasks for today"><UiButton :to="{ path: '/admin/tasks', query: { new: 1 } }">Add a task</UiButton></UiEmpty>
+    </section>
+  </div>
+</template>

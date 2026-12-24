@@ -1,10 +1,9 @@
 <script setup>
-const stages = [
-  { title: 'Feel at home', text: 'A familiar teacher, a gentle settling-in plan and a calm routine come first.', height: 64, tone: 'sky' },
-  { title: 'Get curious', text: 'Children choose, touch, ask and test. We follow the question.', height: 112, tone: 'blush' },
-  { title: 'Practise together', text: 'Small groups build language, number sense and friendship through play.', height: 160, tone: 'lav' },
-  { title: 'Shine on their own', text: 'Children share their work, help others and walk into school with confidence.', height: 212, tone: 'sun' }
+const { content } = useSite()
+const plants = [
+  { height: 64, tone: 'sky' }, { height: 112, tone: 'blush' }, { height: 160, tone: 'lav' }, { height: 212, tone: 'sun' }
 ]
+const stages = computed(() => splitLines(content.value.growth).slice(0, 4).map(([title, text = ''], i) => ({ title, text, ...plants[i] })))
 const petals = { sky: '#5BB4E8', blush: '#F5839F', lav: '#9A85E1', sun: '#FBC93D' }
 </script>
 

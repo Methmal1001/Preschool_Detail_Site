@@ -4,7 +4,7 @@ const { settings } = useSite()
 
 <template>
   <section class="wrap pb-20 lg:pb-28">
-    <div class="relative grid overflow-hidden rounded-5xl bg-sun-300 lg:grid-cols-[1.2fr_1fr]">
+    <div class="scope-light relative grid overflow-hidden rounded-5xl bg-sun-300 lg:grid-cols-[1.2fr_1fr]">
       <div class="relative p-8 sm:p-12 lg:p-16">
         <h2 class="h-section">Come and see a morning at SRS</h2>
         <p class="mt-4 max-w-lg text-lg text-navy-900">{{ settings.admissionsOpen ? `We are welcoming applications for ${settings.intake}. Apply online in about ten minutes, or visit first and ask us anything.` : 'Applications are closed right now. You are welcome to visit and ask about the next intake.' }}</p>

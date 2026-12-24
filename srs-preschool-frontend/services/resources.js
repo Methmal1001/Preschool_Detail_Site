@@ -20,7 +20,11 @@ const SEARCH_FIELDS = {
   notifications: ['title', 'body'],
   updates: ['title', 'body'],
   galleryCategories: ['name'],
-  accounts: ['name', 'email']
+  accounts: ['name', 'email'],
+  tasks: ['title', 'titleSi'],
+  calendar: ['title', 'note'],
+  wordSets: ['title', 'titleSi'],
+  playActivities: ['title', 'titleSi', 'type']
 }
 
 /** Records that would be orphaned by a delete. The database enforces the same rules with foreign keys. */
@@ -32,12 +36,19 @@ const DEPENDENTS = {
   galleryCategories: [['gallery', 'categoryId', 'gallery items']]
 }
 
+/** Records that belong to another record and are deleted with it. */
+const OWNED = {
+  students: [['attendance', 'studentId'], ['investments', 'studentId'], ['taskProgress', 'studentId']],
+  tasks: [['taskProgress', 'taskId']]
+}
+
 async function removeSafely(name, id) {
   for (const [other, key, label] of DEPENDENTS[name] || []) {
     const { total } = await store.list(other, { pageSize: 1, filters: { [key]: id } })
     if (total) throw new ApiError(`This cannot be deleted because ${total} ${label} still use it. Move or remove them first.`, 409)
   }
-  return store.remove(name, id)
+  await store.remove(name, id)
+  for (const [other, key] of OWNED[name] || []) await store.removeWhere(other, row => String(row[key]) === String(id))
 }
 
 const createResource = name => ({

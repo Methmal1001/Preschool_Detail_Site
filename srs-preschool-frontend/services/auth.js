@@ -9,7 +9,7 @@ async function digest(text) {
 }
 const hash = (email, password) => digest(`${email.trim().toLowerCase()}|${password}`)
 const check = async (account, password) => account.password.startsWith('sha256:') ? account.password === await hash(account.email, password) : account.password === password
-const toSession = ({ id, name, email, role, parentId }) => ({ id, name, email, role, parentId })
+export const toSession = ({ id, name, email, role, parentId }) => ({ id, name, email, role, parentId })
 
 export const authApi = {
   async login(email, password) {

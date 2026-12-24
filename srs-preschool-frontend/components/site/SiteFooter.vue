@@ -2,14 +2,14 @@
 const { settings } = useSite()
 const groups = [
   { title: 'Our school', links: [['About us', '/about'], ['Teachers and staff', '/staff'], ['Parent testimonials', '/testimonials'], ['Gallery', '/gallery']] },
-  { title: 'Learning', links: [['Programs', '/programs'], ['Activities', '/activities'], ['Events and notices', '/events']] },
+  { title: 'Learning', links: [['Children’s workbench', '/workbench'], ['Our classes', '/programs'], ['Activities', '/activities'], ['Events and notices', '/events']] },
   { title: 'Families', links: [['Admissions', '/admissions'], ['Apply online', '/admissions/apply'], ['Track an application', '/admissions/status'], ['Parent portal', '/login']] }
 ]
 const phoneHref = computed(() => `tel:${settings.value.phone.replace(/[^\d+]/g, '')}`)
 </script>
 
 <template>
-  <footer class="relative bg-navy-900 pt-20 text-sky-100">
+  <footer class="scope-light relative bg-navy-900 pt-20 text-sky-100">
     <div class="absolute inset-x-0 top-0 h-3 bg-[linear-gradient(90deg,#93CFF3_0_20%,#FFDC6B_20%_40%,#FFADC2_40%_60%,#8AD8B1_60%_80%,#BDAEF0_80%)]" />
     <div class="wrap grid gap-12 lg:grid-cols-[1.3fr_2fr]">
       <div>

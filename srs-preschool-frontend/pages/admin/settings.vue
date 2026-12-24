@@ -6,11 +6,11 @@ const { settings, load } = useSite()
 const { confirm } = useConfirm()
 const toast = useToast()
 const groups = [
-  ['School details', [['schoolName', 'School name'], ['tagline', 'Tagline'], ['phone', 'Main phone', 'tel'], ['phoneAlt', 'Second phone', 'tel'], ['email', 'Email', 'email'], ['address', 'Address'], ['mapQuery', 'Google Maps search', 'text', 'The place name or address shown on the map.'], ['hoursWeekday', 'Weekday hours'], ['hoursWeekend', 'Weekend hours']]],
+  ['School details', [['schoolName', 'School name'], ['tagline', 'Tagline'], ['phone', 'Main phone', 'tel'], ['phoneAlt', 'Second phone', 'tel'], ['email', 'Email', 'email'], ['address', 'Address'], ['mapQuery', 'Google Maps search', 'text', 'The place name or address shown on the map.'], ['medium', 'Teaching medium'], ['schoolStart', 'School starts', 'time'], ['schoolEnd', 'School ends', 'time'], ['hoursWeekday', 'Weekday hours, as shown on the website'], ['hoursWeekend', 'Weekend hours']]],
   ['Social media', [['facebook', 'Facebook link'], ['instagram', 'Instagram link'], ['youtube', 'YouTube link']]],
   ['Admissions and preview', [['intake', 'Current intake'], ['retentionMonths', 'Keep rejected applications for (months)', 'number'], ['admissionsOpen', 'Accept online applications', 'checkbox'], ['showSampleLabels', 'Show “Sample content” labels', 'checkbox', 'Turn this off after replacing all sample content.']]]
 ]
-const { values, errors, busy, validate, submit } = useForm(toRaw(settings.value), { schoolName: required(), phone: [required(), phone()], phoneAlt: phone(), email: [required(), email()], address: required(), mapQuery: required(), hoursWeekday: required(), intake: required(), facebook: webUrl(), instagram: webUrl(), youtube: webUrl(), retentionMonths: value => value >= 1 ? '' : 'Enter 1 or more.' })
+const { values, errors, busy, validate, submit } = useForm(toRaw(settings.value), { schoolName: required(), phone: [required(), phone()], phoneAlt: phone(), email: [required(), email()], address: required(), mapQuery: required(), hoursWeekday: required(), medium: required(), schoolStart: required(), schoolEnd: [required(), (value, form) => value > form.schoolStart ? '' : 'The end must be after the start.'], intake: required(), facebook: webUrl(), instagram: webUrl(), youtube: webUrl(), retentionMonths: value => value >= 1 ? '' : 'Enter 1 or more.' })
 const save = () => validate() && submit(async () => { await systemApi.saveSettings(values); await load(); toast.success('Settings saved.') })
 async function purge() {
   const months = settings.value.retentionMonths

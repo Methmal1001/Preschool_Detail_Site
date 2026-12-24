@@ -2,18 +2,22 @@
 import { getDashboard } from '~/services/dashboard.js'
 definePageMeta({ layout: 'admin' })
 const { session } = useAuth()
+useHead({ title: 'Today | SRS Preschool' })
 const { data } = await useAsyncData('admin-dashboard', () => getDashboard())
 const allowed = key => canOpen(session.value?.role, key)
 const cards = computed(() => [
   ['Applications', data.value.totals.applications, 'ClipboardList', 'sky', 'admissions', {}], ['Pending', data.value.totals.pending, 'Hourglass', 'sun', 'admissions', { status: 'Pending' }], ['Approved', data.value.totals.approved, 'Check', 'mint', 'admissions', { status: 'Approved' }],
-  ['Registered parents', data.value.totals.parents, 'Users', 'lav', 'parents', {}], ['Published programs', data.value.totals.programs, 'BookOpen', 'blush', 'programs', {}], ['Upcoming events', data.value.totals.events, 'Calendar', 'sky', 'events', {}]
-].filter(card => allowed(card[4])))
+  ['Registered parents', data.value.totals.parents, 'Users', 'lav', 'parents', {}], ['Class pages', data.value.totals.programs, 'BookOpen', 'blush', 'programs', {}], ['Upcoming events', data.value.totals.events, 'Calendar', 'sky', 'events', {}]
+].filter(card => session.value?.role !== 'Teacher' && allowed(card[4])))
+const bench = computed(() => allowed('attendance'))
 </script>
 
 <template>
   <div>
-    <DashTitle :title="`Welcome, ${session?.name.split(' ')[0]}`" text="An overview of the school today."><UiButton v-if="allowed('events')" to="/admin/events" variant="outline" icon="Calendar">Manage events</UiButton><UiButton v-if="allowed('admissions')" to="/admin/admissions" icon="ClipboardList">Review applications</UiButton></DashTitle>
-    <ul class="grid grid-cols-1 gap-4 xs:grid-cols-2 xl:grid-cols-3" data-test="stats"><li v-for="[label, value, icon, tone, target, query] in cards" :key="label"><NuxtLink :to="{ path: `/admin/${target}`, query }" class="panel flex items-center gap-4 p-5 transition hover:-translate-y-0.5 hover:shadow-soft"><span class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-navy-900" :class="themeOf(tone).mid"><UiIcon :name="icon" :size="25" /></span><span><span class="block text-3xl font-bold leading-tight text-navy-900">{{ value }}</span>{{ label }}</span></NuxtLink></li></ul>
+    <TeacherBench v-if="bench" />
+    <DashTitle v-if="!bench" :title="`Welcome, ${session?.name.split(' ')[0]}`" text="An overview of the school today."><UiButton v-if="allowed('events')" to="/admin/events" variant="outline" icon="Calendar">Manage events</UiButton><UiButton v-if="allowed('admissions')" to="/admin/admissions" icon="ClipboardList">Review applications</UiButton></DashTitle>
+    <h2 v-if="bench && cards.length" class="mb-4 mt-10 text-2xl">School office</h2>
+    <ul v-if="cards.length" class="grid grid-cols-1 gap-4 xs:grid-cols-2 xl:grid-cols-3" data-test="stats"><li v-for="[label, value, icon, tone, target, query] in cards" :key="label"><NuxtLink :to="{ path: `/admin/${target}`, query }" class="panel flex items-center gap-4 p-5 transition hover:-translate-y-0.5 hover:shadow-soft"><span class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-navy-900" :class="themeOf(tone).mid"><UiIcon :name="icon" :size="25" /></span><span><span class="block text-3xl font-bold leading-tight text-navy-900">{{ value }}</span>{{ label }}</span></NuxtLink></li></ul>
     <template v-if="allowed('admissions')">
       <div class="mt-6 grid gap-6 xl:grid-cols-[1.4fr_1fr]"><section class="panel p-6"><h2 class="text-xl">Applications received</h2><p class="mb-5">Last six months</p><ColumnChart :items="data.byMonth" unit="applications" /></section><section class="panel p-6"><h2 class="mb-5 text-xl">Applications by status</h2><StatusBars :items="data.byStatus" /></section></div>
       <div class="mt-6 grid gap-6 xl:grid-cols-[1.4fr_1fr]">

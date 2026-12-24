@@ -16,11 +16,11 @@ const tag = computed(() => props.to ? NuxtLink : props.href ? 'a' : 'button')
 const attributes = computed(() => props.to ? { to: props.to } : props.href ? { href: props.href } : { type: props.type, disabled: props.disabled || props.busy, 'aria-busy': props.busy || undefined })
 const variants = {
   primary: 'bg-navy-900 text-white hover:bg-navy-700',
-  sun: 'bg-sun-400 text-navy-900 hover:bg-sun-300',
+  sun: 'scope-light bg-sun-400 text-navy-900 hover:bg-sun-300',
   white: 'bg-white text-navy-900 hover:bg-sky-50',
   outline: 'border-2 border-navy-900/15 bg-white text-navy-900 hover:border-navy-900/40',
   ghost: 'text-navy-900 hover:bg-navy-900/[.06]',
-  danger: 'bg-blush-600 text-white hover:bg-[#9d2a4a]'
+  danger: 'bg-blush-600 text-white hover:opacity-85'
 }
 const sizes = { sm: 'min-h-10 px-4 text-sm', md: 'min-h-11 px-5 text-base', lg: 'min-h-14 px-7 text-lg' }
 </script>

@@ -25,8 +25,8 @@ watch([type, category], () => { shown.value = 12 })
       <li v-for="(item, index) in filtered.slice(0, shown)" :key="item.id" :class="{ 'xs:col-span-2 xs:row-span-2': type === 'image' && index % 9 === 0 && filtered.length > 4 }">
         <button type="button" class="group relative block h-full w-full overflow-hidden rounded-4xl text-left" :aria-label="`${item.type === 'video' ? 'Play video' : 'Open photo'}: ${item.title}`" @click="active = index">
           <AppImage :src="item.image" alt="" class="aspect-square h-full w-full transition duration-700 group-hover:scale-105" />
-          <span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-900/85 to-transparent px-5 pb-4 pt-14 font-display text-lg font-semibold text-white">{{ item.title }}</span>
-          <span v-if="item.type === 'video'" class="absolute left-1/2 top-1/2 grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-sun-400 text-navy-900 transition group-hover:scale-110"><UiIcon name="Play" :size="28" /></span>
+          <span class="scope-light absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-900/85 to-transparent px-5 pb-4 pt-14 font-display text-lg font-semibold text-white">{{ item.title }}</span>
+          <span v-if="item.type === 'video'" class="scope-light absolute left-1/2 top-1/2 grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-sun-400 text-navy-900 transition group-hover:scale-110"><UiIcon name="Play" :size="28" /></span>
         </button>
       </li>
     </ul>

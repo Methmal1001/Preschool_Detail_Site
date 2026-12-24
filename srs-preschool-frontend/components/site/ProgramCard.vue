@@ -5,7 +5,7 @@ const theme = computed(() => themeOf(props.program.color))
 
 <template>
   <article class="group relative flex h-full flex-col rounded-5xl p-3 transition duration-300 hover:-translate-y-1.5" :class="theme.soft">
-    <div class="arch overflow-hidden"><AppImage :src="program.image" :alt="`Sample photo for the ${program.title} program`" class="aspect-[5/4] w-full transition duration-700 group-hover:scale-105" /></div>
+    <div class="arch overflow-hidden"><AppImage :src="program.image" :alt="`Sample photo for ${program.title}`" class="aspect-[5/4] w-full transition duration-700 group-hover:scale-105" /></div>
     <div class="flex flex-1 flex-col px-4 pb-4 pt-5">
       <p class="font-semibold" :class="theme.text">{{ program.ageGroup }}</p>
       <h3 class="mt-1 text-2xl"><NuxtLink :to="`/programs/${program.slug}`" class="after:absolute after:inset-0 after:rounded-5xl">{{ program.title }}</NuxtLink></h3>

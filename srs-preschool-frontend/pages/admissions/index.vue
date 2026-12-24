@@ -6,9 +6,10 @@ const { data } = await usePublicData('admissions', async () => {
   return { programs, classes }
 })
 useSeo({ title: 'Admissions', description: 'Requirements, steps, available classes and the online application form for SRS Preschool.' })
-const steps = [['Visit or call', 'See the classrooms and ask your questions.'], ['Apply online', 'Fill in one form and add your documents. It takes about ten minutes.'], ['Meet the teacher', 'A short, friendly play visit with your child.'], ['Hear from us', 'Follow the status online. We aim to reply within five working days.']]
-const requirements = ['Child is between 2 and 6 years old on the start date', 'Copy of the birth certificate', 'Immunisation record', 'Contact details for a parent or guardian', 'One emergency contact who is not a parent', 'Details of allergies or medical needs, if any']
-const faqs = [['Does my child need to be toilet trained?', 'No. Nursery teachers will support your child’s routine. Tell us what works at home.'], ['Can we start in the middle of a term?', 'Yes, if there is a place in the right class.'], ['What does Waitlisted mean?', 'The class is full right now. We will contact you in order as soon as a place opens.'], ['How do you protect our information?', 'Only admissions staff can open your application. The online tracker never shows medical or contact details.']]
+const { content } = useSite()
+const steps = computed(() => splitLines(content.value.steps))
+const requirements = computed(() => content.value.requirements)
+const faqs = computed(() => splitLines(content.value.faqs))
 const programOf = id => data.value.programs.find(p => p.id === Number(id))
 </script>
 

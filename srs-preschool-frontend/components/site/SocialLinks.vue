@@ -10,7 +10,7 @@ const links = computed(() => [
 <template>
   <ul class="flex gap-2">
     <li v-for="link in links" :key="link.name">
-      <a :href="link.url" target="_blank" rel="noopener noreferrer" :aria-label="`${link.name} (opens in a new tab)`" class="grid h-11 w-11 place-items-center rounded-full bg-sky-200 text-navy-900 transition hover:bg-sun-300">
+      <a :href="link.url" target="_blank" rel="noopener noreferrer" :aria-label="`${link.name} (opens in a new tab)`" class="grid h-11 w-11 place-items-center rounded-full bg-sky-200 text-navy-900 transition hover:bg-sun-300 hover:text-[#16213F]">
         <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path :d="link.path" /></svg>
       </a>
     </li>

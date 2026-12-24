@@ -2,9 +2,9 @@
 const { unread, refreshUnread } = usePortal()
 onMounted(refreshUnread)
 const groups = computed(() => [
-  { title: '', items: [{ label: 'Overview', to: '/portal', icon: 'LayoutDashboard' }] },
-  { title: 'My family', items: [{ label: 'My children', to: '/portal/children', icon: 'Baby' }, { label: 'Applications', to: '/portal/applications', icon: 'ClipboardList' }, { label: 'My account', to: '/portal/account', icon: 'User' }] },
-  { title: 'At school', items: [{ label: 'Class updates', to: '/portal/updates', icon: 'Newspaper' }, { label: 'Announcements', to: '/portal/announcements', icon: 'Megaphone' }, { label: 'Events', to: '/portal/events', icon: 'Calendar' }, { label: 'Gallery', to: '/portal/gallery', icon: 'Images' }] },
+  { title: '', items: [{ label: 'Today', to: '/portal', icon: 'LayoutDashboard' }, { label: 'Workbench', to: '/workbench', icon: 'Puzzle' }] },
+  { title: 'My family', items: [{ label: 'My children', to: '/portal/children', icon: 'Baby' }, { label: 'Attendance', to: '/portal/attendance', icon: 'ClipboardCheck' }, { label: 'Weekly investment', to: '/portal/investment', icon: 'PiggyBank' }, { label: 'Applications', to: '/portal/applications', icon: 'ClipboardList' }, { label: 'My account', to: '/portal/account', icon: 'User' }] },
+  { title: 'At school', items: [{ label: 'Daily updates', to: '/portal/updates', icon: 'Newspaper' }, { label: 'Calendar', to: '/portal/calendar', icon: 'Calendar' }, { label: 'Announcements', to: '/portal/announcements', icon: 'Megaphone' }, { label: 'Special events', to: '/portal/events', icon: 'PartyPopper' }, { label: 'Gallery', to: '/portal/gallery', icon: 'Images' }] },
   { title: 'Stay in touch', items: [{ label: 'Notifications', to: '/portal/notifications', icon: 'Bell', count: unread.value }, { label: 'Message the office', to: '/portal/messages', icon: 'MessageCircle' }] }
 ])
 </script>

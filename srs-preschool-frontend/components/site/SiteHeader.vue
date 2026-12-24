@@ -8,7 +8,7 @@ const { onKey } = useFocusTrap(panel, open, () => { open.value = false })
 watch(() => route.fullPath, () => { open.value = false })
 
 const links = [
-  { label: 'Home', to: '/' }, { label: 'About Us', to: '/about' }, { label: 'Programs', to: '/programs' }, { label: 'Admissions', to: '/admissions' },
+  { label: 'Home', to: '/' }, { label: 'Workbench', to: '/workbench' }, { label: 'About Us', to: '/about' }, { label: 'Our Classes', to: '/programs' }, { label: 'Admissions', to: '/admissions' },
   { label: 'Gallery', to: '/gallery' }, { label: 'Activities', to: '/activities' }, { label: 'Events', to: '/events' }, { label: 'Contact Us', to: '/contact' }
 ]
 const isCurrent = to => to === '/' ? route.path === '/' : route.path.startsWith(to)
@@ -16,7 +16,7 @@ const account = computed(() => session.value ? { label: session.value.role === '
 </script>
 
 <template>
-  <div v-if="settings.admissionsOpen" class="bg-navy-900 text-white">
+  <div v-if="settings.admissionsOpen" class="scope-light bg-navy-900 !text-white">
     <p class="wrap flex min-h-11 flex-wrap items-center justify-center gap-x-3 py-2 text-center text-sm">
       <span>Admissions are open for {{ settings.intake }}.</span>
       <NuxtLink to="/admissions" class="font-semibold text-sun-300 underline underline-offset-4">See how to apply</NuxtLink>
@@ -28,12 +28,13 @@ const account = computed(() => session.value ? { label: session.value.role === '
       <nav class="hidden xl:block" aria-label="Main">
         <ul class="flex items-center">
           <li v-for="link in links" :key="link.to">
-            <NuxtLink :to="link.to" :aria-current="isCurrent(link.to) ? 'page' : undefined" class="relative block whitespace-nowrap px-3 py-3 font-semibold text-navy-700 transition hover:text-navy-900 aria-[current]:text-navy-900 after:absolute after:inset-x-3 after:bottom-1.5 after:h-1 after:origin-left after:scale-x-0 after:rounded-full after:bg-sun-400 after:transition-transform hover:after:scale-x-100 aria-[current]:after:scale-x-100">{{ link.label }}</NuxtLink>
+            <NuxtLink :to="link.to" :aria-current="isCurrent(link.to) ? 'page' : undefined" class="relative block whitespace-nowrap px-2 py-3 2xl:px-3 font-semibold text-navy-700 transition hover:text-navy-900 aria-[current]:text-navy-900 after:absolute after:inset-x-2 after:bottom-1.5 after:h-1 after:origin-left after:scale-x-0 after:rounded-full after:bg-sun-400 after:transition-transform hover:after:scale-x-100 aria-[current]:after:scale-x-100">{{ link.label }}</NuxtLink>
           </li>
         </ul>
       </nav>
       <div class="flex items-center gap-2">
-        <UiButton :to="account.to" variant="ghost" icon="User" class="!hidden md:!inline-flex">{{ account.label }}</UiButton>
+        <ThemeSwitch />
+        <NuxtLink :to="account.to" class="icon-btn !hidden md:!inline-grid" :aria-label="account.label" :title="account.label"><UiIcon name="User" :size="22" /></NuxtLink>
         <UiButton to="/admissions/apply" variant="sun" class="!hidden xs:!inline-flex">Apply Now</UiButton>
         <button type="button" class="icon-btn xl:hidden" aria-label="Open menu" :aria-expanded="open" @click="open = true"><UiIcon name="Menu" :size="26" /></button>
       </div>

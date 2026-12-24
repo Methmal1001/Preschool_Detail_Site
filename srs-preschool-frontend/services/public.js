@@ -4,8 +4,9 @@
  */
 import { store } from './mock/store.js'
 import { resources } from './resources.js'
+import { schoolToday, addDays } from '../utils/schoolTime.js'
 
-const today = () => new Date().toISOString().slice(0, 10)
+const today = schoolToday
 const published = { published: true }
 
 export const publicApi = {
@@ -13,6 +14,27 @@ export const publicApi = {
   content: () => store.getDocument('content'),
   async programs() {
     return (await resources.programs.list({ pageSize: 50, sort: 'order', filters: published })).items
+  },
+  /** Everything the children's workbench shows. */
+  async workbench() {
+    const all = { pageSize: 200, sort: 'order', filters: published }
+    const [words, play, tasks, classes] = await Promise.all([
+      resources.wordSets.list(all), resources.playActivities.list(all),
+      resources.tasks.list({ pageSize: 50, sort: 'id', filters: { ...published, date: today() } }), publicApi.classes()
+    ])
+    return { words: words.items, play: play.items, tasks: tasks.items, classes }
+  },
+  wordSet: id => store.find('wordSets', item => String(item.id) === String(id) && item.published),
+  playActivity: id => store.find('playActivities', item => String(item.id) === String(id) && item.published),
+  /** Events, holidays and class dates between two days, as one list. */
+  async calendar(from, to) {
+    const query = { pageSize: 500, sort: 'date', filters: { ...published, from, before: addDays(to, 1) } }
+    const [events, entries, notices] = await Promise.all([resources.events.list(query), resources.calendar.list(query), resources.announcements.list({ ...query, filters: { ...query.filters, category: 'Holiday' } })])
+    return [
+      ...events.items.map(e => ({ key: `event-${e.id}`, date: e.date, title: e.title, type: 'Special event', to: `/events/${e.slug}`, note: `${e.startTime} – ${e.endTime}, ${e.location}`, classId: 0 })),
+      ...entries.items.map(e => ({ key: `entry-${e.id}`, date: e.date, title: e.title, type: e.type, note: e.note, classId: e.classId })),
+      ...notices.items.map(e => ({ key: `notice-${e.id}`, date: e.date, title: e.title, type: 'Holiday', note: e.body, classId: 0 }))
+    ].sort((a, b) => a.date.localeCompare(b.date))
   },
   program: slug => store.find('programs', item => item.slug === slug && item.published),
   async classes() {

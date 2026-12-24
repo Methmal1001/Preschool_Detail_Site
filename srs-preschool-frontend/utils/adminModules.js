@@ -3,27 +3,77 @@
  * <AdminResource> turns the CRUD entries into complete screens.
  */
 import { slugify } from './format.js'
+import { splitLines, toWords } from './lines.js'
 import { required, email, phone, webUrl, strongPassword } from './rules.js'
 
 const ADMISSIONS = 'Admissions Officer'
 const EDITOR = 'Content Editor'
-export const ADMIN_ROLES = ['Super Admin', ADMISSIONS, EDITOR]
+const TEACHER = 'Teacher'
+export const ADMIN_ROLES = ['Super Admin', TEACHER, ADMISSIONS, EDITOR]
+export const BOTH = { value: 0, label: 'Both classes' }
+export const PLAY_TYPES = ['Colouring', 'Drawing', 'Tracing', 'Counting', 'Story', 'Video']
+export const CALENDAR_TYPES = ['Class activity', 'Holiday', 'Reminder', 'Meeting']
 
 const publishFilter = { key: 'published', label: 'Visibility', options: [{ value: 'true', label: 'Published' }, { value: 'false', label: 'Draft' }] }
 const published = { key: 'published', label: 'Published on the website', type: 'checkbox', default: true }
 const COLORS = [['sky', 'Sky blue'], ['sun', 'Yellow'], ['blush', 'Pink'], ['mint', 'Mint green'], ['lav', 'Lavender']].map(([value, label]) => ({ value, label }))
 const color = { key: 'color', label: 'Card colour', type: 'select', options: COLORS, default: 'sky', rules: required() }
+const classFilter = { key: 'classId', label: 'Class', from: 'classes' }
+const classField = { key: 'classId', label: 'Class', type: 'select', from: 'classes', first: BOTH, default: 0 }
 const image = (label = 'Image') => ({ key: 'image', label, type: 'image', rules: required('Choose an image.'), wide: true })
 const text = (key, label, extra = {}) => ({ key, label, type: 'text', rules: required(), ...extra })
 
 export const ADMIN_MODULES = {
-  dashboard: { label: 'Dashboard', icon: 'LayoutDashboard', roles: [ADMISSIONS, EDITOR] },
+  dashboard: { label: 'Dashboard', icon: 'LayoutDashboard', roles: [TEACHER, ADMISSIONS, EDITOR] },
+  attendance: { label: 'Attendance', icon: 'ClipboardCheck', group: 'Daily work', roles: [TEACHER] },
+  tasks: {
+    label: 'Daily tasks', singular: 'task', icon: 'ListChecks', group: 'Daily work', roles: [TEACHER, EDITOR], sort: '-date',
+    columns: [{ key: 'title', label: 'Task', primary: true, sort: true }, { key: 'date', label: 'Day', type: 'date', sort: true }, { key: 'classId', label: 'Class', type: 'ref', empty: 'Both classes' }, { key: 'published', label: 'Visibility', type: 'published' }],
+    filters: [classFilter, publishFilter],
+    fields: [text('title', 'Task in English', { placeholder: 'Water a plant' }), { key: 'titleSi', label: 'Task in Sinhala', type: 'text' }, { key: 'date', label: 'Day', type: 'date', rules: required() }, classField, { key: 'link', label: 'Open this when the child taps the task', type: 'select', from: 'workbench', first: { value: 'none', label: 'Nothing, it is done away from the screen' }, default: 'none', wide: true }, { ...published, label: 'Show on the workbench' }],
+    open: row => ({ ...row, link: row.link || 'none' }),
+    prepare: values => ({ ...values, link: values.link === 'none' ? '' : values.link })
+  },
+  updates: {
+    label: 'Daily updates', singular: 'update', icon: 'Newspaper', group: 'Daily work', roles: [TEACHER, EDITOR], sort: '-date',
+    columns: [{ key: 'title', label: 'Title', primary: true, sort: true, thumb: true }, { key: 'classId', label: 'Class', type: 'ref', empty: 'Both classes' }, { key: 'date', label: 'Date', type: 'date', sort: true }], filters: [classFilter],
+    fields: [text('title', 'Title'), { key: 'date', label: 'Date', type: 'date', rules: required() }, { ...classField, wide: true }, { key: 'body', label: 'What happened today', type: 'textarea', rules: required(), wide: true, hint: 'Seen by parents in their portal.' }, { ...image('Photo'), rules: undefined, hint: 'Optional. Only use photos of children whose parents have agreed.' }]
+  },
+  calendar: {
+    label: 'Calendar', singular: 'calendar entry', icon: 'Calendar', group: 'Daily work', roles: [TEACHER, EDITOR], sort: '-date',
+    columns: [{ key: 'title', label: 'Entry', primary: true, sort: true }, { key: 'date', label: 'Date', type: 'date', sort: true }, { key: 'type', label: 'Type' }, { key: 'classId', label: 'Class', type: 'ref', empty: 'Both classes' }, { key: 'published', label: 'Visibility', type: 'published' }],
+    filters: [{ key: 'type', label: 'Type', options: CALENDAR_TYPES }, classFilter],
+    fields: [text('title', 'Title', { wide: true }), { key: 'date', label: 'Date', type: 'date', rules: required() }, { key: 'type', label: 'Type', type: 'select', options: CALENDAR_TYPES, default: 'Class activity' }, { ...classField, wide: true }, { key: 'note', label: 'Note', type: 'textarea', wide: true }, { ...published, label: 'Show to parents' }]
+  },
+  events: {
+    label: 'Special events', singular: 'event', icon: 'PartyPopper', group: 'Daily work', roles: [TEACHER, EDITOR], sort: '-date',
+    columns: [{ key: 'title', label: 'Event', primary: true, sort: true, thumb: true }, { key: 'date', label: 'Date', type: 'date', sort: true }, { key: 'location', label: 'Place' }, { key: 'published', label: 'Visibility', type: 'published' }],
+    filters: [{ key: 'category', label: 'Type', options: ['School visit', 'Exhibition', 'Sports', 'Special activity', 'Workshop', 'Celebration', 'Outing', 'Concert'] }, publishFilter],
+    fields: [text('title', 'Title', { wide: true }), { key: 'date', label: 'Date', type: 'date', rules: required() }, { key: 'category', label: 'Type', type: 'select', options: ['School visit', 'Exhibition', 'Sports', 'Special activity', 'Workshop', 'Celebration', 'Outing', 'Concert'], rules: required() }, { key: 'startTime', label: 'Starts', type: 'time', rules: required() }, { key: 'endTime', label: 'Ends', type: 'time', rules: (value, form) => value && value <= form.startTime ? 'The end must be after the start.' : '' }, text('location', 'Place', { wide: true }), { key: 'description', label: 'Description', type: 'textarea', rules: required(), wide: true }, image(), published],
+    prepare: (values, row) => ({ ...values, slug: row?.slug || `${slugify(values.title)}-${values.date}` })
+  },
+  investments: { label: 'Weekly investment', icon: 'PiggyBank', group: 'Daily work', roles: [TEACHER] },
+  words: {
+    label: 'English words', singular: 'word set', icon: 'Languages', group: 'Workbench', roles: [TEACHER, EDITOR], resource: 'wordSets', sort: 'order',
+    columns: [{ key: 'title', label: 'Word set', primary: true, sort: true }, { key: 'titleSi', label: 'Sinhala title' }, { key: 'classId', label: 'Class', type: 'ref', empty: 'Both classes' }, { key: 'published', label: 'Visibility', type: 'published' }],
+    filters: [classFilter, publishFilter],
+    fields: [text('title', 'Title in English'), { key: 'titleSi', label: 'Title in Sinhala', type: 'text' }, classField, color, { key: 'words', label: 'Words', type: 'list', wide: true, rows: 9, placeholder: 'apple | ඇපල් | 🍎', hint: 'One word per line: English | Sinhala | picture emoji. Add at least 4. The cards and all games are made from this list.', rules: value => toWords(value).filter(w => w.en && w.si && w.picture).length >= 4 && toWords(value).every(w => w.en && w.si && w.picture) ? '' : 'Add at least 4 lines, each with three parts: English | Sinhala | emoji.' }, { key: 'order', label: 'Position in the list', type: 'number', default: 10 }, { ...published, label: 'Show on the workbench' }]
+  },
+  play: {
+    label: 'Play activities', singular: 'play activity', icon: 'Puzzle', group: 'Workbench', roles: [TEACHER, EDITOR], resource: 'playActivities', sort: 'order',
+    columns: [{ key: 'title', label: 'Activity', primary: true, sort: true }, { key: 'type', label: 'Type', sort: true }, { key: 'classId', label: 'Class', type: 'ref', empty: 'Both classes' }, { key: 'published', label: 'Visibility', type: 'published' }],
+    filters: [{ key: 'type', label: 'Type', options: PLAY_TYPES }, classFilter, publishFilter],
+    fields: [text('title', 'Title in English'), { key: 'titleSi', label: 'Title in Sinhala', type: 'text' }, { key: 'type', label: 'Type', type: 'select', options: PLAY_TYPES, default: 'Colouring' }, classField, color, { key: 'order', label: 'Position in the list', type: 'number', default: 10 },
+      { key: 'items', label: 'Content', type: 'list', wide: true, rows: 6, when: values => ['Tracing', 'Counting', 'Story'].includes(values.type), hint: 'One per line. Tracing: a letter or short word. Counting: an emoji. Story: English | Sinhala | emoji for each page.', rules: (value, form) => ['Tracing', 'Counting', 'Story'].includes(form.type) && !splitLines(value).length ? 'Add at least one line.' : '' },
+      { key: 'image', label: 'Picture to colour', type: 'image', uploadOnly: true, wide: true, when: values => values.type === 'Colouring', hint: 'A black outline on a white background works best.', rules: (value, form) => form.type === 'Colouring' && !value ? 'Upload a picture to colour.' : '' },
+      { key: 'videoUrl', label: 'Video link', type: 'text', wide: true, when: values => values.type === 'Video', hint: 'YouTube link or MP4 file link', rules: [(value, form) => form.type === 'Video' && !value ? 'Add the video link.' : '', webUrl()] }, { ...published, label: 'Show on the workbench' }]
+  },
   admissions: { label: 'Admissions', icon: 'ClipboardList', group: 'Families', roles: [ADMISSIONS] },
   students: {
-    label: 'Students', singular: 'student', icon: 'Baby', group: 'Families', roles: [ADMISSIONS],
+    label: 'Students', singular: 'student', icon: 'Baby', group: 'Families', roles: [ADMISSIONS, TEACHER],
     columns: [{ key: 'name', label: 'Name', sort: true, primary: true }, { key: 'classId', label: 'Class', type: 'ref' }, { key: 'parentId', label: 'Parent', type: 'ref' }, { key: 'enrolledOn', label: 'Enrolled', type: 'date', sort: true }, { key: 'status', label: 'Status', type: 'badge' }],
     filters: [{ key: 'classId', label: 'Class', from: 'classes' }, { key: 'status', label: 'Status', options: ['Active', 'Withdrawn'] }],
-    fields: [text('name', 'Full name'), { key: 'dateOfBirth', label: 'Date of birth', type: 'date', rules: required() }, { key: 'gender', label: 'Gender', type: 'select', options: ['Girl', 'Boy', 'Prefer not to say'], rules: required() }, { key: 'classId', label: 'Class', type: 'select', from: 'classes', rules: required() }, { key: 'parentId', label: 'Parent', type: 'select', from: 'parents', rules: required() }, { key: 'enrolledOn', label: 'Enrolled on', type: 'date', rules: required() }, { key: 'emergencyContact', label: 'Emergency phone', type: 'tel', rules: [required(), phone()] }, { key: 'status', label: 'Status', type: 'select', options: ['Active', 'Withdrawn'], default: 'Active' }, { key: 'medicalNotes', label: 'Medical notes and allergies', type: 'textarea', wide: true, hint: 'Confidential. Visible only to admissions staff and the child’s parent.' }]
+    fields: [text('name', 'Full name'), { key: 'dateOfBirth', label: 'Date of birth', type: 'date', rules: required() }, { key: 'gender', label: 'Gender', type: 'select', options: ['Girl', 'Boy', 'Prefer not to say'], rules: required() }, { key: 'classId', label: 'Class', type: 'select', from: 'classes', rules: required() }, { key: 'parentId', label: 'Parent', type: 'select', from: 'parents', rules: required() }, { key: 'enrolledOn', label: 'Enrolled on', type: 'date', rules: required() }, { key: 'emergencyContact', label: 'Emergency phone', type: 'tel', rules: [required(), phone()] }, { key: 'status', label: 'Status', type: 'select', options: ['Active', 'Withdrawn'], default: 'Active' }, { key: 'medicalNotes', label: 'Medical notes and allergies', type: 'textarea', wide: true, hint: 'Confidential. Visible only to teachers, admissions staff and the child’s parent.' }]
   },
   parents: {
     label: 'Parents', singular: 'parent', icon: 'Users', group: 'Families', roles: [ADMISSIONS],
@@ -49,7 +99,7 @@ export const ADMIN_MODULES = {
     prepare: (values, row) => ({ ...values, parentId: values.parentId || null, readBy: row?.readBy || [] })
   },
   programs: {
-    label: 'Programs', singular: 'program', icon: 'BookOpen', group: 'Learning', roles: [EDITOR], sort: 'order',
+    label: 'Class pages', singular: 'class page', icon: 'BookOpen', group: 'Learning', roles: [EDITOR], sort: 'order',
     columns: [{ key: 'title', label: 'Program', primary: true, sort: true, thumb: true }, { key: 'ageGroup', label: 'Age group' }, { key: 'admission', label: 'Admission', type: 'badge' }, { key: 'published', label: 'Visibility', type: 'published' }],
     filters: [{ key: 'admission', label: 'Admission', options: ['Open', 'Limited', 'Waitlist', 'Closed'] }, publishFilter],
     fields: [text('title', 'Title'), text('ageGroup', 'Age group', { placeholder: '3 – 4 years' }), { key: 'admission', label: 'Admission', type: 'select', options: ['Open', 'Limited', 'Waitlist', 'Closed'], default: 'Open' }, color, { key: 'order', label: 'Position in the list', type: 'number', default: 10 }, text('classInfo', 'Class information'), { key: 'description', label: 'Description', type: 'textarea', rules: required(), wide: true }, { key: 'objectives', label: 'Learning objectives', type: 'list', hint: 'One per line', rules: required() }, { key: 'activities', label: 'Activities', type: 'list', hint: 'One per line', rules: required() }, { key: 'facilities', label: 'Facilities', type: 'list', hint: 'One per line', wide: true }, image(), published],
@@ -59,10 +109,10 @@ export const ADMIN_MODULES = {
     label: 'Classes', singular: 'class', icon: 'School', group: 'Learning', roles: [ADMISSIONS, EDITOR], sort: 'name',
     columns: [{ key: 'name', label: 'Class', primary: true, sort: true }, { key: 'programId', label: 'Program', type: 'ref' }, { key: 'teacherId', label: 'Teacher', type: 'ref' }, { key: 'capacity', label: 'Capacity', sort: true }, { key: 'published', label: 'Visibility', type: 'published' }],
     filters: [{ key: 'programId', label: 'Program', from: 'programs' }, publishFilter],
-    fields: [text('name', 'Class name'), { key: 'programId', label: 'Program', type: 'select', from: 'programs', rules: required() }, { key: 'teacherId', label: 'Lead teacher', type: 'select', from: 'staff', rules: required() }, { key: 'capacity', label: 'Capacity', type: 'number', default: 15, rules: value => value > 0 ? '' : 'Enter a number above 0.' }, text('room', 'Room'), text('schedule', 'Schedule', { placeholder: '8.00 am – 12.00 pm' }), published]
+    fields: [text('name', 'Class name'), { key: 'programId', label: 'Program', type: 'select', from: 'programs', rules: required() }, { key: 'teacherId', label: 'Lead teacher', type: 'select', from: 'staff', rules: required() }, { key: 'capacity', label: 'Capacity', type: 'number', default: 15, rules: value => value > 0 ? '' : 'Enter a number above 0.' }, text('room', 'Room'), text('schedule', 'Schedule', { placeholder: '8.30 – 11.30 am' }), published]
   },
   activities: {
-    label: 'Activities', singular: 'activity', icon: 'Palette', group: 'Learning', roles: [EDITOR], sort: 'title',
+    label: 'Activities', singular: 'activity', icon: 'Palette', group: 'Learning', roles: [TEACHER, EDITOR], sort: 'title',
     columns: [{ key: 'title', label: 'Activity', primary: true, sort: true, thumb: true }, { key: 'category', label: 'Category', sort: true }, { key: 'frequency', label: 'How often' }, { key: 'published', label: 'Visibility', type: 'published' }],
     filters: [{ key: 'category', label: 'Category', options: ['Creative', 'Language', 'Physical', 'Nature', 'Thinking', 'Social'] }, publishFilter],
     fields: [text('title', 'Title'), { key: 'category', label: 'Category', type: 'select', options: ['Creative', 'Language', 'Physical', 'Nature', 'Thinking', 'Social'], rules: required() }, text('ageGroup', 'Ages', { default: 'All ages' }), text('frequency', 'How often'), color, text('summary', 'Short summary', { wide: true }), { key: 'description', label: 'Full description', type: 'textarea', rules: required(), wide: true }, image(), published]
@@ -73,13 +123,8 @@ export const ADMIN_MODULES = {
     filters: [{ key: 'department', label: 'Team', options: ['Teaching', 'Support'] }, publishFilter],
     fields: [text('name', 'Full name'), text('designation', 'Designation'), text('qualification', 'Qualification'), { key: 'experience', label: 'Years of experience', type: 'number', default: 1, rules: value => value >= 0 ? '' : 'Enter 0 or more.' }, { key: 'department', label: 'Team', type: 'select', options: ['Teaching', 'Support'], default: 'Teaching' }, { key: 'bio', label: 'Short introduction', type: 'textarea', rules: required(), wide: true }, { key: 'photo', label: 'Photograph', type: 'image', wide: true, uploadOnly: true, hint: 'Leave empty to use an illustrated portrait.' }, { key: 'published', label: 'This person has approved their profile for the public website', type: 'checkbox', default: false, wide: true }]
   },
-  updates: {
-    label: 'Class updates', singular: 'update', icon: 'Newspaper', group: 'Learning', roles: [EDITOR], sort: '-date',
-    columns: [{ key: 'title', label: 'Title', primary: true, sort: true, thumb: true }, { key: 'date', label: 'Date', type: 'date', sort: true }], filters: [],
-    fields: [text('title', 'Title'), { key: 'date', label: 'Date', type: 'date', rules: required() }, { key: 'body', label: 'Message', type: 'textarea', rules: required(), wide: true }, image()]
-  },
   gallery: {
-    label: 'Gallery', singular: 'gallery item', icon: 'Images', group: 'Website', roles: [EDITOR],
+    label: 'Gallery', singular: 'gallery item', icon: 'Images', group: 'Website', roles: [TEACHER, EDITOR],
     columns: [{ key: 'title', label: 'Title', primary: true, sort: true, thumb: true }, { key: 'type', label: 'Type', type: 'capital' }, { key: 'categoryId', label: 'Category', type: 'ref' }, { key: 'consentConfirmed', label: 'Consent', type: 'yesno' }, { key: 'published', label: 'Visibility', type: 'published' }],
     filters: [{ key: 'categoryId', label: 'Category', from: 'galleryCategories' }, { key: 'type', label: 'Type', options: [{ value: 'image', label: 'Photo' }, { value: 'video', label: 'Video' }] }, publishFilter],
     fields: [text('title', 'Title'), { key: 'categoryId', label: 'Category', type: 'select', from: 'galleryCategories', rules: required() }, { key: 'type', label: 'Type', type: 'select', options: [{ value: 'image', label: 'Photo' }, { value: 'video', label: 'Video' }], default: 'image' }, { key: 'videoUrl', label: 'Video link', type: 'text', placeholder: 'https://www.youtube.com/watch?v=…', hint: 'YouTube link or MP4 file link', when: values => values.type === 'video', rules: [(value, form) => form.type === 'video' && !value ? 'Add the video link.' : '', webUrl()] }, image('Photo or video cover'), { key: 'consentConfirmed', label: 'Parents of every child shown have given consent', type: 'checkbox', default: false, wide: true }, { ...published, default: false, wide: true, rules: (value, form) => value && !form.consentConfirmed ? 'Confirm parental consent before publishing.' : '' }],
@@ -89,15 +134,8 @@ export const ADMIN_MODULES = {
     label: 'Gallery categories', singular: 'category', icon: 'Shapes', group: 'Website', roles: [EDITOR], resource: 'galleryCategories', sort: 'name',
     columns: [{ key: 'name', label: 'Name', primary: true, sort: true }], filters: [], fields: [text('name', 'Name', { wide: true })]
   },
-  events: {
-    label: 'Events', singular: 'event', icon: 'Calendar', group: 'Website', roles: [EDITOR], sort: '-date',
-    columns: [{ key: 'title', label: 'Event', primary: true, sort: true, thumb: true }, { key: 'date', label: 'Date', type: 'date', sort: true }, { key: 'location', label: 'Place' }, { key: 'published', label: 'Visibility', type: 'published' }],
-    filters: [{ key: 'category', label: 'Type', options: ['School visit', 'Exhibition', 'Sports', 'Special activity', 'Workshop', 'Celebration', 'Outing', 'Concert'] }, publishFilter],
-    fields: [text('title', 'Title', { wide: true }), { key: 'date', label: 'Date', type: 'date', rules: required() }, { key: 'category', label: 'Type', type: 'select', options: ['School visit', 'Exhibition', 'Sports', 'Special activity', 'Workshop', 'Celebration', 'Outing', 'Concert'], rules: required() }, { key: 'startTime', label: 'Starts', type: 'time', rules: required() }, { key: 'endTime', label: 'Ends', type: 'time', rules: (value, form) => value && value <= form.startTime ? 'The end must be after the start.' : '' }, text('location', 'Place', { wide: true }), { key: 'description', label: 'Description', type: 'textarea', rules: required(), wide: true }, image(), published],
-    prepare: (values, row) => ({ ...values, slug: row?.slug || `${slugify(values.title)}-${values.date}` })
-  },
   announcements: {
-    label: 'Announcements', singular: 'announcement', icon: 'Megaphone', group: 'Website', roles: [EDITOR], sort: '-date',
+    label: 'Announcements', singular: 'announcement', icon: 'Megaphone', group: 'Website', roles: [TEACHER, EDITOR], sort: '-date',
     columns: [{ key: 'title', label: 'Title', primary: true, sort: true }, { key: 'category', label: 'Type' }, { key: 'date', label: 'Date', type: 'date', sort: true }, { key: 'published', label: 'Visibility', type: 'published' }],
     filters: [{ key: 'category', label: 'Type', options: ['Important', 'Holiday', 'General'] }, publishFilter],
     fields: [text('title', 'Title', { wide: true }), { key: 'category', label: 'Type', type: 'select', options: ['Important', 'Holiday', 'General'], default: 'General' }, { key: 'date', label: 'Date', type: 'date', rules: required() }, { key: 'body', label: 'Message', type: 'textarea', rules: required(), wide: true }, { key: 'pinned', label: 'Keep at the top of the list', type: 'checkbox', default: false }, published]
@@ -122,7 +160,7 @@ export const ADMIN_MODULES = {
 export const canOpen = (role, key) => role === 'Super Admin' || !!ADMIN_MODULES[key]?.roles.includes(role) || key === 'account'
 
 export function adminMenu(role) {
-  const groups = ['', 'Families', 'Learning', 'Website', 'System']
+  const groups = ['', 'Daily work', 'Workbench', 'Families', 'Learning', 'Website', 'System']
   return groups.map(title => ({
     title,
     items: Object.entries(ADMIN_MODULES).filter(([key, m]) => (m.group || '') === title && canOpen(role, key))

@@ -17,13 +17,13 @@ async function send() {
     await navigateTo(next.startsWith(home) ? next : home)
   } catch (error) { failure.value = error.message } finally { busy.value = false }
 }
-const demos = [['Parent', 'parent@srs.example', 'Parent@123'], ['Administrator', 'admin@srs.example', 'Admin@123'], ['Admissions officer', 'admissions@srs.example', 'Admin@123'], ['Content editor', 'editor@srs.example', 'Admin@123']]
+const demos = [['Parent', 'parent@srs.example', 'Parent@123'], ['Teacher', 'teacher@srs.example', 'Teacher@123'], ['Administrator', 'admin@srs.example', 'Admin@123'], ['Admissions officer', 'admissions@srs.example', 'Admin@123'], ['Content editor', 'editor@srs.example', 'Admin@123']]
 const use = (address, password) => { Object.assign(values, { email: address, password }); send() }
 </script>
 
 <template>
   <div>
-    <h1 class="text-4xl tracking-tight">Welcome back</h1><p class="lead mt-2">Sign in to see your child’s class news and applications.</p>
+    <h1 class="text-4xl tracking-tight">Welcome back</h1><p class="lead mt-2">Sign in to see your child’s day, class news and applications.</p>
     <form novalidate class="mt-8 space-y-5" data-test="login-form" @submit.prevent="send">
       <p v-if="failure" role="alert" class="rounded-2xl bg-blush-100 px-4 py-3 font-semibold text-blush-600">{{ failure }}</p>
       <UiField v-model="values.email" name="email" label="Email" type="email" autocomplete="username" required :error="errors.email" />

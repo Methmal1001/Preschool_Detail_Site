@@ -6,7 +6,7 @@ const { values, errors, busy, checkField, validate, reset, submit } = useForm(
   { name: '', email: '', phone: '', subject: '', message: '' },
   { name: required('Tell us your name.'), email: [required('We need an email to reply to.'), email()], phone: phone(), subject: required('Choose a subject.'), message: [required('Write a short message.'), minLength(10)] }
 )
-const subjects = ['Visiting the school', 'Admissions', 'Programs and classes', 'Fees', 'Something else']
+const subjects = ['Visiting the school', 'Admissions', 'Our classes', 'Fees', 'Something else']
 const send = () => validate() && submit(async () => {
   await siteApi.sendMessage(values)
   sent.value = true

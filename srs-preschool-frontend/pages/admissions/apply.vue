@@ -15,8 +15,8 @@ const { values, errors, busy, checkField, validate, submit } = useForm({
   guardianName: '', relationship: '', email: '', phone: '', address: '', emergencyName: '', emergencyPhone: '', emergencyRelationship: '',
   allergies: '', medicalNotes: '', documents: [], photoConsent: false, consentAccurate: false, consentTerms: false
 }, {
-  childName: required('Enter your child’s full name.'), dateOfBirth: [required('Enter the date of birth.'), childAge(1.5, 7)], gender: required('Choose an option.'), programId: required('Choose a program.'),
-  startDate: [required('Choose a start date.'), value => value >= new Date().toISOString().slice(0, 10) ? '' : 'Choose a date in the future.'],
+  childName: required('Enter your child’s full name.'), dateOfBirth: [required('Enter the date of birth.'), childAge(2, 6)], gender: required('Choose an option.'), programId: required('Choose a class.'),
+  startDate: [required('Choose a start date.'), value => value >= schoolToday() ? '' : 'Choose a date in the future.'],
   guardianName: required('Enter your full name.'), relationship: required('Choose an option.'), email: [required('We need an email to contact you.'), email()], phone: [required('We need a phone number.'), phone()], address: required('Enter your home address.'),
   emergencyName: required('Enter a name.'), emergencyPhone: [required('Enter a phone number.'), phone()], emergencyRelationship: required('Tell us how they know your child.'),
   consentAccurate: required('Please confirm this.'), consentTerms: required('Please confirm this.')
@@ -46,7 +46,7 @@ onMounted(async () => {
   }
 })
 const programName = computed(() => programs.value.find(p => p.id === values.programId)?.title || '')
-const summary = computed(() => [['Child', values.childName], ['Date of birth', formatDate(values.dateOfBirth)], ['Program', programName.value], ['Start date', formatDate(values.startDate)], ['Parent or guardian', `${values.guardianName} (${values.relationship})`], ['Email', values.email], ['Phone', values.phone], ['Emergency contact', `${values.emergencyName}, ${values.emergencyPhone}`], ['Allergies', values.allergies || 'None given'], ['Medical notes', values.medicalNotes || 'None given'], ['Documents', values.documents.map(d => d.name).join(', ') || 'None added. You can bring them to the office.']])
+const summary = computed(() => [['Child', values.childName], ['Date of birth', formatDate(values.dateOfBirth)], ['Class', programName.value], ['Start date', formatDate(values.startDate)], ['Parent or guardian', `${values.guardianName} (${values.relationship})`], ['Email', values.email], ['Phone', values.phone], ['Emergency contact', `${values.emergencyName}, ${values.emergencyPhone}`], ['Allergies', values.allergies || 'None given'], ['Medical notes', values.medicalNotes || 'None given'], ['Documents', values.documents.map(d => d.name).join(', ') || 'None added. You can bring them to the office.']])
 const relations = ['Mother', 'Father', 'Guardian', 'Grandparent', 'Other']
 </script>
 
@@ -73,7 +73,7 @@ const relations = ['Mother', 'Father', 'Guardian', 'Grandparent', 'Other']
             <UiField v-model="values.childName" name="childName" label="Child’s full name" required :error="errors.childName" class="sm:col-span-2" @blur="checkField('childName')" />
             <UiField v-model="values.dateOfBirth" name="dateOfBirth" label="Date of birth" type="date" required :error="errors.dateOfBirth" @change="checkField('dateOfBirth')" />
             <UiField v-model="values.gender" name="gender" label="Gender" type="select" :options="['Girl', 'Boy', 'Prefer not to say']" required :error="errors.gender" @change="checkField('gender')" />
-            <UiField v-model="values.programId" name="programId" label="Program" type="select" :options="choices" required :error="errors.programId" @change="checkField('programId')" />
+            <UiField v-model="values.programId" name="programId" label="Class" type="select" :options="choices" required :error="errors.programId" @change="checkField('programId')" />
             <UiField v-model="values.startDate" name="startDate" label="Preferred start date" type="date" required :error="errors.startDate" @change="checkField('startDate')" />
             <UiField v-model="values.previousSchool" label="Previous preschool or daycare" hint="Leave empty if this is the first one." class="sm:col-span-2" />
           </div>
@@ -90,7 +90,7 @@ const relations = ['Mother', 'Father', 'Guardian', 'Grandparent', 'Other']
           </div>
           <div v-else-if="step === 2" class="grid gap-5">
             <UiField v-model="values.allergies" name="allergies" label="Allergies" hint="Food, medicine, insects or anything else. Leave empty if none." />
-            <UiField v-model="values.medicalNotes" label="Medical conditions, medicines or extra support" type="textarea" hint="Shared only with your child’s teacher and the school nurse." />
+            <UiField v-model="values.medicalNotes" label="Medical conditions, medicines or extra support" type="textarea" hint="Shared only with your child’s teacher." />
           </div>
           <DocumentPicker v-else-if="step === 3" v-model="values.documents" />
           <div v-else>

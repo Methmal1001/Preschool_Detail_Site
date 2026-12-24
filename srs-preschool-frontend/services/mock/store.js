@@ -1,7 +1,7 @@
 /** In-browser data store for Phase 1. Changes are kept in localStorage; the server only ever sees seed data. */
 import { buildSeed } from './seed.js'
 
-const PREFIX = 'srs-demo-v1:'
+const PREFIX = 'srs-demo-v2:'
 let db = null
 let dbDay = ''
 
@@ -122,6 +122,24 @@ export const store = {
     getDb()
     save(name, { ...db[name], ...clone(data) })
     return clone(db[name])
+  },
+  /** Adds records, or updates the ones that already match on every key field. */
+  async upsertMany(name, keys, records) {
+    await pause()
+    const rows = [...getDb()[name]]
+    let nextId = rows.reduce((max, row) => Math.max(max, row.id), 0) + 1
+    for (const record of clone(records)) {
+      const index = rows.findIndex(row => keys.every(key => String(row[key]) === String(record[key])))
+      if (index >= 0) rows[index] = { ...rows[index], ...record, updatedAt: new Date().toISOString() }
+      else rows.push({ ...record, id: nextId++, createdAt: new Date().toISOString() })
+    }
+    save(name, rows)
+  },
+  async removeWhere(name, test) {
+    await pause()
+    const rows = getDb()[name]
+    const kept = rows.filter(row => !test(row))
+    if (kept.length !== rows.length) save(name, kept)
   },
   /** Only the auth service may read credentials. */
   async credentials(email) {

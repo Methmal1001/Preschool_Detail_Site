@@ -1,5 +1,6 @@
 import { store, ApiError } from './mock/store.js'
 import { resources } from './resources.js'
+import { schoolToday } from '../utils/schoolTime.js'
 
 export const ADMISSION_STATUSES = ['Pending', 'Under Review', 'Approved', 'Rejected', 'Waitlisted']
 
@@ -54,7 +55,7 @@ export const admissionsApi = {
     let parent = await store.find('parents', item => item.email.toLowerCase() === row.email.toLowerCase())
     parent ||= await resources.parents.create({ name: row.guardianName, email: row.email, phone: row.phone, address: row.address, relationship: row.relationship, photoConsent: row.photoConsent, status: 'Active' })
     const student = await resources.students.create({
-      name: row.childName, dateOfBirth: row.dateOfBirth, gender: row.gender, classId, parentId: parent.id, enrolledOn: new Date().toISOString().slice(0, 10),
+      name: row.childName, dateOfBirth: row.dateOfBirth, gender: row.gender, classId, parentId: parent.id, enrolledOn: schoolToday(),
       medicalNotes: [row.allergies && `Allergies: ${row.allergies}`, row.medicalNotes].filter(Boolean).join('. '), emergencyContact: row.emergencyPhone, status: 'Active'
     })
     return resources.admissions.update(id, { studentId: student.id, parentId: parent.id })

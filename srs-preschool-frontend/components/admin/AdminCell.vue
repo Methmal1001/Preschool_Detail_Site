@@ -1,7 +1,7 @@
 <script setup>
 const props = defineProps({ row: { type: Object, required: true }, column: { type: Object, required: true }, lookups: { type: Object, required: true } })
 const value = computed(() => props.row[props.column.key])
-const refName = computed(() => props.lookups[props.column.key]?.find(o => o.value === Number(value.value))?.label || props.column.empty || 'Not set')
+const refName = computed(() => props.lookups[props.column.key]?.find(o => String(o.value) === String(value.value))?.label || props.column.empty || 'Not set')
 </script>
 
 <template>

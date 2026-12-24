@@ -1,7 +1,7 @@
 /**
  * End-to-end checks in a real browser.
  * Start the built site first (npm run build, then npm run preview), then: npm run test:e2e
- * Options: BASE_URL, CHROME_PATH; pass "layout" or "flows" to run one part.
+ * Options: BASE_URL, CHROME_PATH; pass "layout", "flows" or the name of one flow (such as "teacher") to run a part.
  */
 import puppeteer from 'puppeteer-core'
 import { mkdtemp, writeFile } from 'node:fs/promises'
@@ -10,11 +10,11 @@ import path from 'node:path'
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000'
 const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
-const WIDTHS = [320, 375, 425, 768, 1024, 1440, 1920]
+const WIDTHS = [320, 375, 425, 768, 1024, 1280, 1440, 1920]
 const only = process.argv[2]
-const PUBLIC = ['/', '/about', '/programs', '/programs/kindergarten', '/admissions', '/admissions/apply', '/admissions/status', '/gallery', '/activities', '/events', '/events/annual-sports-day', '/staff', '/testimonials', '/contact', '/privacy', '/terms', '/login', '/register', '/no-such-page']
-const PORTAL = ['', '/children', '/applications', '/updates', '/announcements', '/events', '/gallery', '/notifications', '/messages', '/account'].map(p => `/portal${p}`)
-const ADMIN = ['', '/admissions', '/students', '/parents', '/messages', '/notifications', '/programs', '/classes', '/activities', '/staff', '/updates', '/gallery', '/gallery-categories', '/events', '/announcements', '/testimonials', '/content', '/accounts', '/settings', '/account'].map(p => `/admin${p}`)
+const PUBLIC = ['/', '/about', '/programs', '/programs/upper-class', '/workbench', '/workbench/words/1', '/workbench/play/1', '/workbench/play/4', '/workbench/play/6', '/workbench/play/7', '/workbench/play/8', '/admissions', '/admissions/apply', '/admissions/status', '/gallery', '/activities', '/events', '/events/annual-sports-day', '/staff', '/testimonials', '/contact', '/privacy', '/terms', '/login', '/register', '/no-such-page']
+const PORTAL = ['', '/children', '/attendance', '/investment', '/calendar', '/applications', '/updates', '/announcements', '/events', '/gallery', '/notifications', '/messages', '/account'].map(p => `/portal${p}`)
+const ADMIN = ['', '/attendance', '/investments', '/calendar', '/tasks', '/words', '/play', '/admissions', '/students', '/parents', '/messages', '/notifications', '/programs', '/classes', '/activities', '/staff', '/updates', '/gallery', '/gallery-categories', '/events', '/announcements', '/testimonials', '/content', '/accounts', '/settings', '/account'].map(p => `/admin${p}`)
 
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true })
 const failures = []
@@ -131,19 +131,18 @@ const flows = {
     await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.innerText.trim() === 'Videos').click())
     await page.waitForFunction(() => document.querySelectorAll('[data-test=gallery] li').length === 3)
     await click(page, '[data-test=gallery] button'); await page.waitForFunction(() => document.querySelector('video')?.readyState >= 2); check(true, 'video plays')
-    await open(page, '/programs'); await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.innerText === '2').click())
-    await page.waitForFunction(() => document.querySelectorAll('[data-test=programs] li').length === 3); check(true, 'program age filter')
+    await open(page, '/programs'); check(await page.$$eval('[data-test=programs] li', e => e.length) === 2, 'two classes')
     await open(page, '/activities'); await click(page, '[data-test=activities] a'); await page.waitForSelector('[role=dialog]'); check(page.url().includes('open='), 'activity dialog')
     await open(page, '/'); await page.evaluate(() => document.querySelector('.reveal').scrollIntoView({ behavior: 'instant', block: 'center' })); await page.waitForFunction(() => getComputedStyle(document.querySelector('.reveal-in')).opacity === '1'); check(true, 'sections appear on scroll')
-    await page.$eval('#day-tab-3', e => e.click()); await waitText(page, 'whatever the weather'); check(true, 'day timeline')
+    await page.$eval('#day-tab-3', e => e.click()); await page.waitForFunction(() => document.querySelector('#day-tab-3').getAttribute('aria-selected') === 'true'); check(true, 'day timeline')
     await page.setViewport({ width: 375, height: 800 }); await open(page, '/'); await click(page, 'button[aria-label="Open menu"]'); await page.waitForSelector('[role=dialog] nav')
-    await page.evaluate(() => [...document.querySelectorAll('[role=dialog] a')].find(a => a.innerText.includes('Programs')).click())
+    await page.evaluate(() => [...document.querySelectorAll('[role=dialog] a')].find(a => a.innerText.includes('Our Classes')).click())
     await page.waitForFunction(() => location.pathname === '/programs' && !document.querySelector('[role=dialog]')); check(true, 'mobile menu')
   },
   async admission(page) {
     await open(page, '/admissions/apply?program=2')
     await click(page, '[data-test=next]'); check(await page.$('[aria-invalid=true]') !== null, 'apply blocks empty step')
-    check(await page.$eval('[name=programId]', e => e.selectedOptions[0].text.includes('Pre-Kindergarten')), 'apply preselects the program')
+    check(await page.$eval('[name=programId]', e => e.selectedOptions[0].text.includes('Upper Class')), 'apply preselects the program')
     const y = new Date().getFullYear()
     await fill(page, 'childName', 'Test Child'); await fill(page, 'dateOfBirth', `${y - 15}-01-01`); check((await text(page)).includes('We welcome children aged'), 'apply checks age')
     await fill(page, 'dateOfBirth', `${y - 4}-01-01`); await fill(page, 'gender', 'Girl'); await fill(page, 'startDate', `${y + 1}-02-01`); await click(page, '[data-test=next]')
@@ -176,8 +175,86 @@ const flows = {
     await click(page, '[data-test=logout]'); await page.waitForFunction(() => location.pathname === '/login')
     await open(page, '/register'); for (const [k, v] of Object.entries({ name: 'New Parent', email: 'new@mail.example', phone: '0770001112', password: 'Sample123', confirm: 'Sample124', terms: true })) await fill(page, k, v)
     await click(page, '[data-test=register-form] button[type=submit]'); check((await text(page)).includes('do not match'), 'password mismatch'); await fill(page, 'confirm', 'Sample123'); await click(page, '[data-test=register-form] button[type=submit]'); await page.waitForFunction(() => location.pathname === '/portal'); await waitText(page, 'No children linked yet'); check(true, 'register')
-    const stored = await page.evaluate(() => localStorage.getItem('srs-demo-v1:accounts')); check(!stored.includes('Sample123'), 'registered password is not stored in plain text')
+    const stored = await page.evaluate(() => localStorage.getItem('srs-demo-v2:accounts')); check(!stored.includes('Sample123'), 'registered password is not stored in plain text')
     await click(page, '[data-test=logout]'); await page.waitForFunction(() => location.pathname === '/login'); await fill(page, 'email', 'new@mail.example'); await fill(page, 'password', 'Sample123'); await click(page, '[data-test=login-form] button[type=submit]'); await page.waitForFunction(() => location.pathname === '/portal'); check(true, 'sign in with the new account')
+  },
+  async splash(page) {
+    for (const visit of ['first visit', 'refresh']) {
+      if (visit === 'refresh') await page.reload({ waitUntil: 'domcontentloaded' }); else await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' })
+      check(await page.evaluate(() => { const s = document.querySelector('#splash'); return !!s && document.elementFromPoint(innerWidth / 2, innerHeight / 2).closest('#splash') === s }), `splash covers the page on ${visit}`)
+      await page.waitForFunction(() => !document.querySelector('#splash')); check(true, `splash leaves after ${visit}`)
+    }
+    await page.evaluate(() => [...document.querySelectorAll('header a')].find(a => a.innerText === 'Gallery').click()); await page.waitForFunction(() => location.pathname === '/gallery'); check(!await page.$('#splash'), 'no splash between pages')
+    await signIn(page, 'parent'); await page.reload({ waitUntil: 'domcontentloaded' }); check(!!await page.$('#splash'), 'splash on a portal refresh'); await page.waitForFunction(() => !document.querySelector('#splash') && document.querySelector('main h1')); check(true, 'portal opens after the splash')
+  },
+  async theme(page) {
+    // A fake clock: the page believes it is the given local time.
+    const at = async (hour, minute) => {
+      const script = await page.evaluateOnNewDocument((h, m) => {
+        const Real = Date; const start = Real.now(); const base = new Real(); base.setHours(h, m, 0, 0); const shift = base.getTime() - start
+        window.Date = class extends Real { constructor(...args) { if (args.length) super(...args); else super(Real.now() + shift) } static now() { return Real.now() + shift } }
+      }, hour, minute)
+      await open(page, '/'); await page.removeScriptToEvaluateOnNewDocument(script.identifier)
+      return page.evaluate(() => document.documentElement.classList.contains('dark'))
+    }
+    check(await at(6, 20) === true, 'dark at 6.20 am'); check(await at(6, 35) === false, 'light at 6.35 am'); check(await at(16, 55) === false, 'light at 4.55 pm'); check(await at(17, 5) === true, 'dark at 5.05 pm')
+    await click(page, '[data-test=theme]'); await click(page, '[data-test=theme-light]'); check(await page.evaluate(() => !document.documentElement.classList.contains('dark')), 'manual light')
+    check(await at(22, 0) === false, 'manual choice is kept at night'); await click(page, '[data-test=theme]'); await click(page, '[data-test=theme-auto]'); check(await page.evaluate(() => document.documentElement.classList.contains('dark')), 'back to automatic')
+  },
+  async workbench(page) {
+    await open(page, '/workbench'); await page.waitForSelector('[data-test=tasks] [role=checkbox]'); await new Promise(r => setTimeout(r, 400))
+    await click(page, '[data-test=tasks] [role=checkbox]'); await page.waitForFunction(() => document.querySelector('[data-test=task-count]').innerText.startsWith('1/')); await page.waitForFunction(() => /^1\s*stars/.test(document.querySelector('[data-test=stars]').innerText)); check(true, 'visitor finishes a task')
+    await open(page, '/workbench'); await page.waitForFunction(() => document.querySelector('[data-test=task-count]').innerText.startsWith('1/')); check(true, 'visitor progress is kept')
+    await open(page, '/workbench/words/1'); const total = Number((await text(page)).match(/1 of (\d+)/)[1])
+    for (let i = 0; i < total; i++) { await click(page, '[data-test=next-word]'); await new Promise(r => setTimeout(r, 60)) }
+    await page.waitForSelector('[data-test=finish]'); check(true, 'word cards')
+    await click(page, '[data-mode=listen]')
+    for (let i = 0; i < 6; i++) { await page.waitForFunction(n => document.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow') === String(n), {}, i); const word = await page.$eval('h2 span', e => e.innerText); await click(page, `[data-word="${word}"]`) }
+    await page.waitForSelector('[data-test=finish]'); check(true, 'find the picture game')
+    await click(page, '[data-mode=match]'); await page.waitForSelector('[data-pair]')
+    const pairs = [...new Set(await page.$$eval('[data-pair]', e => e.map(x => x.dataset.pair)))]
+    for (const [i, pair] of pairs.entries()) { await page.$$eval(`[data-pair="${pair}"]`, e => e.forEach(x => x.click())); if (i < pairs.length - 1) await waitText(page, `${i + 1} of ${pairs.length} pairs`) }
+    await page.waitForSelector('[data-test=finish]'); check(true, 'match game')
+    await click(page, '[data-mode=spell]')
+    const pictures = { පූසා: 'cat', බල්ලා: 'dog', අලියා: 'elephant', මාළුවා: 'fish', කුරුල්ලා: 'bird', හාවා: 'rabbit', එළදෙන: 'cow', සමනලයා: 'butterfly' }
+    for (let i = 1; i <= 5; i++) { await waitText(page, `Word ${i} of 5`); const word = pictures[await page.$$eval('main p[lang=si]', e => e.at(-1).innerText.trim())]; for (const letter of word) { await page.$$eval(`[data-letter="${letter}"]`, e => e.find(x => !x.disabled).click()); await new Promise(r => setTimeout(r, 30)) } }
+    await page.waitForSelector('[data-test=finish]'); check(true, 'spelling game')
+    await open(page, '/workbench/play/6'); for (let i = 0; i < 5; i++) { await page.waitForFunction(() => document.querySelector('[data-count]') && !document.querySelector('[data-answer].pop-in')); const count = await page.$eval('[data-count]', e => e.dataset.count); await click(page, `[data-answer="${count}"]`); await page.waitForFunction(() => document.querySelector('[data-answer].pop-in')); await new Promise(r => setTimeout(r, 1250)) }
+    await page.waitForSelector('[data-test=finish]'); check(true, 'counting game')
+    await open(page, '/workbench/play/1'); const canvas = await page.waitForSelector('[data-test=canvas]'); await page.waitForFunction(() => !document.querySelector('#splash')); await canvas.scrollIntoView(); await new Promise(r => setTimeout(r, 400)); const box = await canvas.boundingBox()
+    const painted = () => page.$eval('[data-test=canvas]', c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(Boolean))
+    await page.mouse.move(box.x + 200, box.y + 200); await page.mouse.down(); await page.mouse.move(box.x + 320, box.y + 260, { steps: 6 }); await page.mouse.up(); check(await painted(), 'colouring draws'); await click(page, '[aria-label=Undo]'); check(!await painted(), 'undo')
+    await click(page, '[data-test=finish-drawing]'); await page.waitForSelector('[data-test=finish]'); check(true, 'colouring finishes')
+    await open(page, '/workbench/play/7'); while (!await page.$('[data-test=finish]')) { await click(page, '[data-test=story-next]'); await new Promise(r => setTimeout(r, 80)) } check(true, 'story')
+  },
+  async teacher(page) {
+    const school = (offset = 0) => new Date(Date.now() + 5.5 * 36e5 + offset * 864e5).toISOString().slice(0, 10)
+    let day = school(); for (let i = 1; [0, 6].includes(new Date(day).getUTCDay()); i++) day = school(-i)
+    await signIn(page, 'teacher'); await page.waitForSelector('[data-test=jobs] li'); check((await text(page)).includes('Teacher workbench'), 'teacher bench')
+    const childRow = (name, run, arg) => page.$$eval('[data-test=sheet] li', (rows, n, code, a) => { const row = rows.find(r => r.innerText.includes(n)); return (0, eval)(code)(row, a) }, name, run.toString(), arg)
+    const type = (row, v) => { const set = (el, value) => { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })) }; set(row.querySelector('input[aria-label^=Note]'), v.note); if (v.amount) set(row.querySelector('input[type=number]'), v.amount) }
+    await open(page, '/admin/attendance'); await waitText(page, 'Maya Perera')
+    if (day !== school()) { await page.$eval('[name=date]', (e, v) => { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })) }, day); await waitText(page, 'Maya Perera') }
+    if (await page.$('[data-test=mark-all]')) await click(page, '[data-test=mark-all]')
+    await childRow('Maya Perera', row => row.querySelector('input[value=Absent]').click()); await childRow('Maya Perera', type, { note: 'Has a cold' })
+    await click(page, '[data-test=save-sheet]'); await waitText(page, 'Attendance saved for'); check(true, 'attendance saved')
+    await click(page, '[data-class="2"]'); await waitText(page, 'Amelia Perera'); check(true, 'attendance class switch')
+    await open(page, '/admin/investments'); await waitText(page, 'Maya Perera'); await childRow('Maya Perera', type, { note: 'Coins', amount: '175' }); await page.waitForFunction(() => document.querySelector('[data-test=total]').innerText === 'Rs. 175'); await click(page, '[data-test=save-sheet]'); await waitText(page, 'Weekly amounts saved for 1'); check(true, 'investment saved')
+    await open(page, '/admin/tasks?new=1'); await page.waitForSelector('#resource-form'); await fill(page, 'title', 'Clap ten times'); await fill(page, 'link', 'word-2'); await click(page, '[data-test=save]'); await waitText(page, 'The task was added'); check(true, 'task added')
+    await open(page, '/admin/words?new=1'); await page.waitForSelector('#resource-form'); await fill(page, 'title', 'Food'); await fill(page, 'words', 'rice | බත්'); await click(page, '[data-test=save]'); check((await text(page)).includes('Add at least 4 lines'), 'word list is checked')
+    await fill(page, 'words', 'rice | බත් | 🍚\negg | බිත්තර | 🥚\nmilk | කිරි | 🥛\nbread | පාන් | 🍞'); await click(page, '[data-test=save]'); await waitText(page, 'The word set was added'); check(true, 'word set added')
+    await open(page, '/admin/play?new=1'); await page.waitForSelector('#resource-form'); await fill(page, 'type', 'Story'); await fill(page, 'title', 'The red kite'); await fill(page, 'items', 'A red kite flies. | රතු සරුංගලයක්. | 🪁'); await click(page, '[data-test=save]'); await waitText(page, 'The play activity was added'); check(true, 'play activity added')
+    await open(page, '/admin/calendar'); await click(page, `[data-day="${school()}"]`); await click(page, '[data-test=add-on-day]'); await page.waitForSelector('#resource-form'); check(await page.$eval('[name=date]', e => e.value) === school(), 'calendar fills in the day'); await fill(page, 'title', 'Kite flying'); await click(page, '[data-test=save]'); await page.waitForFunction(() => document.querySelector('[data-test=calendar]').innerText.includes('Kite flying')); check(true, 'calendar entry')
+    await open(page, '/admin/updates?new=1'); await page.waitForSelector('#resource-form'); await fill(page, 'title', 'We sang loudly'); await fill(page, 'classId', '1'); await fill(page, 'body', 'Everyone joined in.'); await click(page, '[data-test=save]'); await waitText(page, 'The update was added'); check(true, 'daily update')
+    await open(page, '/admin/accounts'); check(new URL(page.url()).pathname === '/admin', 'teacher kept out of accounts')
+    // The parent sees what the teacher entered, and finished tasks travel back.
+    await click(page, '[data-test=logout]'); await page.waitForFunction(() => location.pathname === '/login'); await signIn(page, 'parent')
+    const maya = async () => { await page.evaluate(() => [...document.querySelectorAll('main button')].find(b => b.innerText.trim() === 'Maya').click()) }
+    await open(page, '/portal/attendance'); await maya(); await waitText(page, 'Has a cold'); check(true, 'parent sees attendance')
+    await open(page, '/portal/investment'); await maya(); await page.waitForFunction(() => document.querySelector('[data-test=investments]').innerText.includes('Rs. 175')); check(!/pay now|card number/i.test(await text(page)), 'parent sees investment, no payment option')
+    await open(page, '/portal/updates'); await waitText(page, 'We sang loudly'); await open(page, '/portal/calendar'); await waitText(page, 'Kite flying'); check(true, 'parent sees update and calendar')
+    await open(page, '/workbench'); await waitText(page, 'Clap ten times'); await waitText(page, 'The red kite'); await waitText(page, 'Food'); await new Promise(r => setTimeout(r, 400)); await click(page, '[aria-label="Clap ten times"]'); await page.waitForFunction(() => document.querySelector('[data-test=task-count]').innerText.startsWith('1/')); check(true, 'child finishes the new task'); await new Promise(r => setTimeout(r, 300))
+    await open(page, '/portal'); await click(page, '[data-test=logout]'); await page.waitForFunction(() => location.pathname === '/login'); await signIn(page, 'teacher'); await waitText(page, 'Clap ten times'); const row = await page.$$eval('[data-test=teacher-bench] li', e => e.find(x => x.innerText.includes('Clap ten times')).innerText.replace(/\s+/g, ' ')); check(/ 1\/\d+$/.test(row), `teacher sees the finished task: ${row}`)
   },
   async admin(page) {
     await signIn(page, 'admin'); await open(page, '/admin/events'); await page.waitForSelector('[data-test=table] tbody tr')
@@ -205,8 +282,8 @@ const flows = {
 }
 
 const jobs = []
-if (only !== 'flows') jobs.push(layout(PUBLIC, null, 3), layout(PORTAL, 'parent', 2), layout(ADMIN, 'admin', 3))
-if (only !== 'layout') jobs.push(...Object.entries(flows).map(([name, run]) => flow(name, run)))
+if (!only || only === 'layout') jobs.push(layout(PUBLIC, null, 3), layout(PORTAL, 'parent', 2), layout(ADMIN, 'admin', 3))
+if (only !== 'layout') jobs.push(...Object.entries(flows).filter(([name]) => !flows[only] || name === only).map(([name, run]) => flow(name, run)))
 await Promise.all(jobs)
 await browser.close()
 console.log(`${passed} checks passed, ${failures.length} failed`)

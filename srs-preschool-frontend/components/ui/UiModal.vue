@@ -9,7 +9,7 @@ const { onKey } = useFocusTrap(panel, () => props.open, () => emit('close'))
 <template>
   <ClientOnly><Teleport to="#teleports">
     <Transition name="fade">
-      <div v-if="open" class="fixed inset-0 z-[80] bg-navy-900/50" @click="emit('close')" />
+      <div v-if="open" class="fixed inset-0 scope-light z-[80] bg-navy-900/60" @click="emit('close')" />
     </Transition>
     <Transition name="pop">
       <div v-if="open" class="pointer-events-none fixed inset-0 z-[81] flex items-end justify-center sm:items-center sm:p-6">

@@ -15,6 +15,6 @@ const active = ref(-1)
       </div>
     </div>
     <div class="mt-2 flex gap-2 text-sm text-navy-500 sm:gap-4" aria-hidden="true"><span v-for="item in items" :key="item.label" class="flex-1 text-center">{{ item.label }}</span></div>
-    <table class="sr-only"><caption>{{ unit }} per month</caption><tbody><tr v-for="item in items" :key="item.label"><th scope="row">{{ item.label }}</th><td>{{ item.value }}</td></tr></tbody></table>
+    <table class="sr-only"><caption>{{ unit }}</caption><tbody><tr v-for="item in items" :key="item.label"><th scope="row">{{ item.label }}</th><td>{{ item.value }}</td></tr></tbody></table>
   </div>
 </template>

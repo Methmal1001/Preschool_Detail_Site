@@ -1,9 +1,11 @@
 <script setup>
 const { content } = useSite()
 useSeo({ title: 'About us', description: 'Our story, vision, values, educational philosophy and safety standards at SRS Preschool.' })
-const values = [['Kindness', 'We speak gently and help first.', 'blush'], ['Curiosity', 'Every question deserves time.', 'sun'], ['Courage', 'Trying counts more than getting it right.', 'sky'], ['Respect', 'For people, for nature and for turns.', 'mint'], ['Joy', 'If nobody has laughed yet, we are not done.', 'lav']]
-const safety = [['ShieldCheck', 'Secure entry', 'Locked gates, a visitor log and named pick-up cards.'], ['Heart', 'First aid', 'A trained first-aider is present in every session.'], ['Utensils', 'Allergy plans', 'Each child’s plan is known by every adult who serves food.'], ['Users', 'Vetted staff', 'Background and reference checks come before the first day.'], ['Sparkles', 'Clean spaces', 'Toys and surfaces are cleaned daily.'], ['Images', 'Photo consent', 'We only publish photos of children when a parent has agreed.']]
-const achievements = [['120', 'children in our care'], ['14', 'team members'], ['6', 'bright classrooms'], ['10', 'years of early learning']]
+const tones = ['blush', 'sun', 'sky', 'mint', 'lav']
+const values = computed(() => splitLines(content.value.values).map(([name, text = ''], i) => [name, text, tones[i % 5]]))
+const safetyIcons = ['ShieldCheck', 'Heart', 'Utensils', 'Users', 'Sparkles', 'Images']
+const safety = computed(() => splitLines(content.value.safety).map(([title, text = ''], i) => [safetyIcons[i % 6], title, text]))
+const achievements = computed(() => splitLines(content.value.stats))
 </script>
 
 <template>
@@ -17,7 +19,7 @@ const achievements = [['120', 'children in our care'], ['14', 'team members'], [
       <div v-reveal class="rounded-5xl bg-sky-200 p-8 sm:p-12"><h2 class="text-3xl">Our vision</h2><p class="mt-4 text-xl leading-relaxed text-navy-900">{{ content.vision }}</p></div>
       <div v-reveal="100" class="rounded-5xl bg-sun-200 p-8 sm:p-12"><h2 class="text-3xl">Our mission</h2><p class="mt-4 text-xl leading-relaxed text-navy-900">{{ content.mission }}</p></div>
     </div></section>
-    <section class="section bg-navy-900"><div class="wrap">
+    <section class="scope-light section bg-navy-900"><div class="wrap">
       <h2 class="h-section !text-white">What we hold on to</h2>
       <ul class="mt-10 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-5"><li v-for="([name, text, tone], i) in values" :key="name" v-reveal="i * 80"><span class="block h-3 w-14 rounded-full" :class="themeOf(tone).strong" /><h3 class="mt-5 text-2xl !text-white">{{ name }}</h3><p class="mt-2 text-sky-100">{{ text }}</p></li></ul>
     </div></section>

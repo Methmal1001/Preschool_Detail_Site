@@ -5,6 +5,11 @@ import { resources } from './resources.js'
 export const createPortalApi = (session) => {
   const parentId = session.parentId
   const mine = note => note.parentId === null || note.parentId === parentId
+  const ownChild = async (id) => {
+    const child = await resources.students.get(id)
+    if (child.parentId !== parentId) throw new ApiError('You cannot open this record.', 403)
+    return child
+  }
   const api = {
     profile: () => resources.parents.get(parentId),
     async updateProfile({ name, phone, address, photoConsent }) {
@@ -34,8 +39,19 @@ export const createPortalApi = (session) => {
       if (!mine(note)) throw new ApiError('You cannot open this notification.', 403)
       if (!note.readBy.includes(parentId)) await resources.notifications.update(id, { readBy: [...note.readBy, parentId] })
     },
+    /** Updates for both classes, plus the classes of this parent's own children. */
     async updates() {
-      return (await resources.updates.list({ pageSize: 50, sort: '-date' })).items
+      const [updates, students] = await Promise.all([resources.updates.list({ pageSize: 100, sort: '-date' }), resources.students.list({ pageSize: 20, filters: { parentId } })])
+      const mineToo = students.items.map(s => Number(s.classId))
+      return updates.items.filter(u => !Number(u.classId) || mineToo.includes(Number(u.classId)))
+    },
+    async attendance(childId) {
+      await ownChild(childId)
+      return (await store.list('attendance', { pageSize: 1000, sort: '-date', filters: { studentId: childId } })).items
+    },
+    async investments(childId) {
+      await ownChild(childId)
+      return (await store.list('investments', { pageSize: 1000, sort: '-week', filters: { studentId: childId } })).items
     },
     async messages() {
       return (await resources.messages.list({ pageSize: 50, filters: { parentId } })).items

@@ -2,6 +2,14 @@
 
 Nuxt 4, Vue 3, Tailwind CSS, JavaScript. **Phase 1**: every screen works with sample data, no backend needed.
 
+## What it does
+
+- **Children's workbench** (`/workbench`): daily tasks with stars, English word cards and three word games, colouring, drawing, tracing, counting, stories and videos.
+- **Teacher workbench** (`/admin`): attendance, daily tasks, daily updates, calendar, special events and weekly investment, plus everything shown on the children's workbench.
+- **Parent portal** (`/portal`): each child's attendance, weekly investment, tasks, updates and calendar. There is no online payment; money is handed over at the preschool.
+- **Theme**: light from 6.30 am to 5.00 pm on the device clock, dark otherwise. The sun/moon button overrides it.
+- **Splash screen**: on every full page load (`server/plugins/splash.js`, removed by `plugins/splash.client.js`).
+
 ## Run it
 
 Needs Node.js 22.22 or newer.
@@ -22,6 +30,7 @@ Set `NUXT_PUBLIC_SITE_URL` to the real address so canonical links and the sitema
 |---|---|---|
 | Parent | parent@srs.example | Parent@123 |
 | Super Admin | admin@srs.example | Admin@123 |
+| Teacher | teacher@srs.example | Teacher@123 |
 | Admissions Officer | admissions@srs.example | Admin@123 |
 | Content Editor | editor@srs.example | Admin@123 |
 
@@ -39,13 +48,14 @@ The sign-in page also has one-click buttons for these.
 | Folder | Purpose |
 |---|---|
 | `pages/` | Routes. `portal/` is for parents, `admin/` for staff |
-| `components/` | `ui/` shared kit, `site/` public website, `admin/` dashboard |
+| `components/` | `ui/` shared kit, `site/` public website, `admin/` dashboard, `workbench/` children's games, `school/` calendar and child tabs |
 | `composables/` | Shared state and helpers (forms, auth, tables, toasts) |
 | `services/` | The only code that reads or writes data. `mock/` holds the sample data and is replaced by the API in Phase 4 |
 | `utils/adminModules.js` | Columns, filters and form fields of every admin module |
 | `middleware/` | Route protection by role |
-| `server/routes/` | `robots.txt` and `sitemap.xml` |
-| `tailwind.config.js` | Colours, fonts and other design tokens |
+| `server/` | `robots.txt`, `sitemap.xml` and the splash screen |
+| `assets/css/tokens.css` | Day and night colours |
+| `tailwind.config.js` | Fonts, sizes and other design tokens |
 
 ## Images
 
@@ -55,4 +65,5 @@ Current photos are stock samples; see `public/images/CREDITS.md`.
 ## Tests
 
 Build and start the site, then in another terminal run `npm run test:e2e` (needs Google Chrome; set `CHROME_PATH` if it is not in the default folder).
-It checks every page at 320, 375, 425, 768, 1024, 1440 and 1920 px, plus forms, sign-in, roles, admissions and admin tasks.
+It checks every page at 320, 375, 425, 768, 1024, 1280, 1440 and 1920 px, plus forms, sign-in, roles, admissions, admin and teacher tasks, the workbench games, the theme and the splash screen.
+Run one part with `node tests/e2e.mjs layout`, `flows`, or a flow name such as `teacher`.
